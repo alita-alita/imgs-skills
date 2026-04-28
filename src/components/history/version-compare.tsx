@@ -38,6 +38,18 @@ function getVersionResults(
   return version?.generatedResults ?? [];
 }
 
+function previewAccent(seed: string) {
+  const palette = [
+    "from-emerald-500/40 via-teal-500/20 to-stone-900",
+    "from-sky-500/40 via-cyan-500/20 to-stone-900",
+    "from-amber-500/40 via-orange-500/20 to-stone-900",
+    "from-fuchsia-500/30 via-rose-500/20 to-stone-900"
+  ];
+
+  const code = seed.split("").reduce((sum, char) => sum + char.charCodeAt(0), 0);
+  return palette[code % palette.length];
+}
+
 export function VersionCompare({ projectName, versions }: VersionCompareProps) {
   const [baseVersionId, setBaseVersionId] = useState(versions[0]?.id ?? "");
   const [compareVersionId, setCompareVersionId] = useState(versions[1]?.id ?? versions[0]?.id ?? "");
@@ -151,8 +163,20 @@ export function VersionCompare({ projectName, versions }: VersionCompareProps) {
             ) : (
               getVersionResults(baseVersion).map((result) => (
                 <div key={result.id} className="rounded-2xl border border-emerald-800/50 bg-stone-950/50 p-3">
-                  <p className="text-xs uppercase tracking-[0.24em] text-emerald-200">{result.label ?? "结果预览"}</p>
-                  <p className="mt-2 text-xs text-stone-400">{result.imageUrl}</p>
+                  <p className="text-xs uppercase tracking-[0.24em] text-emerald-200">基准结果图</p>
+                  <div
+                    className={`mt-3 aspect-[4/3] rounded-2xl border border-emerald-700/30 bg-gradient-to-br ${previewAccent(
+                      result.imageUrl
+                    )} p-4`}
+                  >
+                    <div className="flex h-full flex-col justify-between rounded-xl border border-white/10 bg-stone-950/45 p-4 backdrop-blur-sm">
+                      <p className="text-xs uppercase tracking-[0.24em] text-emerald-100">{result.label ?? "结果预览"}</p>
+                      <div className="space-y-2">
+                        <p className="text-sm font-medium text-stone-100">Interior render preview</p>
+                        <p className="text-xs text-stone-300">{result.imageUrl}</p>
+                      </div>
+                    </div>
+                  </div>
                 </div>
               ))
             )}
@@ -171,8 +195,20 @@ export function VersionCompare({ projectName, versions }: VersionCompareProps) {
             ) : (
               getVersionResults(compareVersion).map((result) => (
                 <div key={result.id} className="rounded-2xl border border-sky-800/50 bg-stone-950/50 p-3">
-                  <p className="text-xs uppercase tracking-[0.24em] text-sky-200">{result.label ?? "结果预览"}</p>
-                  <p className="mt-2 text-xs text-stone-400">{result.imageUrl}</p>
+                  <p className="text-xs uppercase tracking-[0.24em] text-sky-200">对比结果图</p>
+                  <div
+                    className={`mt-3 aspect-[4/3] rounded-2xl border border-sky-700/30 bg-gradient-to-br ${previewAccent(
+                      result.imageUrl
+                    )} p-4`}
+                  >
+                    <div className="flex h-full flex-col justify-between rounded-xl border border-white/10 bg-stone-950/45 p-4 backdrop-blur-sm">
+                      <p className="text-xs uppercase tracking-[0.24em] text-sky-100">{result.label ?? "结果预览"}</p>
+                      <div className="space-y-2">
+                        <p className="text-sm font-medium text-stone-100">Interior render preview</p>
+                        <p className="text-xs text-stone-300">{result.imageUrl}</p>
+                      </div>
+                    </div>
+                  </div>
                 </div>
               ))
             )}

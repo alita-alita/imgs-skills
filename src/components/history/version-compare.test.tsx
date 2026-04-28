@@ -143,5 +143,7 @@ describe("VersionCompare", () => {
     expect(screen.getAllByText("结果预览")).toHaveLength(2);
     expect(screen.getByText("/samples/generated-v3.jpg")).toBeTruthy();
     expect(screen.getByText("/samples/generated-v2.jpg")).toBeTruthy();
+    expect(screen.getByText("基准结果图")).toBeTruthy();
+    expect(screen.getByText("对比结果图")).toBeTruthy();
   });
 });
