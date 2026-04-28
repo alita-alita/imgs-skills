@@ -18,7 +18,8 @@ describe("ProjectWorkbench", () => {
         versionNumber: 3,
         rawPrompt: "bedroom, warm natural, oak, soft daylight",
         structuredPrompt: "{\"spaceType\":\"bedroom\",\"style\":\"warm-natural\"}",
-        createdAt: "2026-04-29T00:30:00.000Z"
+        createdAt: "2026-04-29T00:30:00.000Z",
+        generatedResults: [{ id: "result_3", imageUrl: "/generated/interior/proj_1/version-3.jpg", label: "结果预览" }]
       })
     });
 
@@ -37,7 +38,8 @@ describe("ProjectWorkbench", () => {
               versionNumber: 2,
               rawPrompt: "refined warm bedroom",
               structuredPrompt: "{\"spaceType\":\"bedroom\",\"style\":\"warm-natural\"}",
-              createdAt: new Date("2026-04-29T00:12:10.953Z")
+              createdAt: new Date("2026-04-29T00:12:10.953Z"),
+              generatedResults: []
             }
           ],
           referenceImages: [],

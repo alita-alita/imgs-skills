@@ -21,6 +21,11 @@ interface ProjectWorkbenchProps {
       rawPrompt: string;
       structuredPrompt: string;
       createdAt: Date;
+      generatedResults: Array<{
+        id: string;
+        imageUrl: string;
+        label: string | null;
+      }>;
     }>;
     referenceImages: Array<{
       id: string;

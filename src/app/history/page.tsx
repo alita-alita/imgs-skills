@@ -62,7 +62,8 @@ export default async function HistoryPage() {
                   id: version.id,
                   versionNumber: version.versionNumber,
                   rawPrompt: version.rawPrompt,
-                  createdAt: version.createdAt
+                  createdAt: version.createdAt,
+                  generatedResults: version.generatedResults
                 }))}
               />
             </div>

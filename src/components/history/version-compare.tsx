@@ -9,6 +9,11 @@ interface VersionCompareProps {
     versionNumber: number;
     rawPrompt: string;
     createdAt: Date;
+    generatedResults: Array<{
+      id: string;
+      imageUrl: string;
+      label: string | null;
+    }>;
   }>;
 }
 
@@ -17,6 +22,20 @@ function extractPromptTerms(rawPrompt: string) {
     .split(",")
     .map((term) => term.trim())
     .filter(Boolean);
+}
+
+function getVersionResults(
+  version:
+    | {
+        generatedResults?: Array<{
+          id: string;
+          imageUrl: string;
+          label: string | null;
+        }>;
+      }
+    | null
+) {
+  return version?.generatedResults ?? [];
 }
 
 export function VersionCompare({ projectName, versions }: VersionCompareProps) {
@@ -126,6 +145,18 @@ export function VersionCompare({ projectName, versions }: VersionCompareProps) {
             {baseVersion.createdAt.toLocaleString("zh-CN", { hour12: false })}
           </p>
           <p className="mt-3 text-sm leading-6 text-stone-100">{baseVersion.rawPrompt}</p>
+          <div className="mt-4 flex flex-col gap-2">
+            {getVersionResults(baseVersion).length === 0 ? (
+              <p className="text-xs text-stone-400">还没有结果预览。</p>
+            ) : (
+              getVersionResults(baseVersion).map((result) => (
+                <div key={result.id} className="rounded-2xl border border-emerald-800/50 bg-stone-950/50 p-3">
+                  <p className="text-xs uppercase tracking-[0.24em] text-emerald-200">{result.label ?? "结果预览"}</p>
+                  <p className="mt-2 text-xs text-stone-400">{result.imageUrl}</p>
+                </div>
+              ))
+            )}
+          </div>
         </article>
 
         <article className="rounded-2xl border border-sky-700/40 bg-sky-950/20 p-4">
@@ -134,6 +165,18 @@ export function VersionCompare({ projectName, versions }: VersionCompareProps) {
             {compareVersion.createdAt.toLocaleString("zh-CN", { hour12: false })}
           </p>
           <p className="mt-3 text-sm leading-6 text-stone-100">{compareVersion.rawPrompt}</p>
+          <div className="mt-4 flex flex-col gap-2">
+            {getVersionResults(compareVersion).length === 0 ? (
+              <p className="text-xs text-stone-400">还没有结果预览。</p>
+            ) : (
+              getVersionResults(compareVersion).map((result) => (
+                <div key={result.id} className="rounded-2xl border border-sky-800/50 bg-stone-950/50 p-3">
+                  <p className="text-xs uppercase tracking-[0.24em] text-sky-200">{result.label ?? "结果预览"}</p>
+                  <p className="mt-2 text-xs text-stone-400">{result.imageUrl}</p>
+                </div>
+              ))
+            )}
+          </div>
         </article>
       </div>
 

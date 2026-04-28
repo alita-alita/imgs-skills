@@ -18,19 +18,22 @@ describe("VersionCompare", () => {
             id: "version_3",
             versionNumber: 3,
             rawPrompt: "living room, modern minimal, oak, stone, soft daylight",
-            createdAt: new Date("2026-04-29T12:00:00.000Z")
+            createdAt: new Date("2026-04-29T12:00:00.000Z"),
+            generatedResults: [{ id: "result_3", imageUrl: "/samples/generated-v3.jpg", label: "结果预览" }]
           },
           {
             id: "version_2",
             versionNumber: 2,
             rawPrompt: "living room, warm natural, oak, linen, morning light",
-            createdAt: new Date("2026-04-29T11:00:00.000Z")
+            createdAt: new Date("2026-04-29T11:00:00.000Z"),
+            generatedResults: [{ id: "result_2", imageUrl: "/samples/generated-v2.jpg", label: "结果预览" }]
           },
           {
             id: "version_1",
             versionNumber: 1,
             rawPrompt: "living room, neutral base, oak, white wall",
-            createdAt: new Date("2026-04-29T10:00:00.000Z")
+            createdAt: new Date("2026-04-29T10:00:00.000Z"),
+            generatedResults: []
           }
         ]}
       />
@@ -51,19 +54,22 @@ describe("VersionCompare", () => {
             id: "version_3",
             versionNumber: 3,
             rawPrompt: "living room, modern minimal, oak, stone, soft daylight",
-            createdAt: new Date("2026-04-29T12:00:00.000Z")
+            createdAt: new Date("2026-04-29T12:00:00.000Z"),
+            generatedResults: [{ id: "result_3", imageUrl: "/samples/generated-v3.jpg", label: "结果预览" }]
           },
           {
             id: "version_2",
             versionNumber: 2,
             rawPrompt: "living room, warm natural, oak, linen, morning light",
-            createdAt: new Date("2026-04-29T11:00:00.000Z")
+            createdAt: new Date("2026-04-29T11:00:00.000Z"),
+            generatedResults: [{ id: "result_2", imageUrl: "/samples/generated-v2.jpg", label: "结果预览" }]
           },
           {
             id: "version_1",
             versionNumber: 1,
             rawPrompt: "living room, neutral base, oak, white wall",
-            createdAt: new Date("2026-04-29T10:00:00.000Z")
+            createdAt: new Date("2026-04-29T10:00:00.000Z"),
+            generatedResults: []
           }
         ]}
       />
@@ -86,13 +92,15 @@ describe("VersionCompare", () => {
             id: "version_3",
             versionNumber: 3,
             rawPrompt: "living room, modern minimal, oak, stone, soft daylight",
-            createdAt: new Date("2026-04-29T12:00:00.000Z")
+            createdAt: new Date("2026-04-29T12:00:00.000Z"),
+            generatedResults: [{ id: "result_3", imageUrl: "/samples/generated-v3.jpg", label: "结果预览" }]
           },
           {
             id: "version_2",
             versionNumber: 2,
             rawPrompt: "living room, warm natural, oak, linen, morning light",
-            createdAt: new Date("2026-04-29T11:00:00.000Z")
+            createdAt: new Date("2026-04-29T11:00:00.000Z"),
+            generatedResults: [{ id: "result_2", imageUrl: "/samples/generated-v2.jpg", label: "结果预览" }]
           }
         ]}
       />
@@ -107,5 +115,33 @@ describe("VersionCompare", () => {
     expect(screen.getByText("linen")).toBeTruthy();
     expect(screen.getByText("living room")).toBeTruthy();
     expect(screen.getByText("oak")).toBeTruthy();
+  });
+
+  it("shows preview results for the compared versions", () => {
+    render(
+      <VersionCompare
+        projectName="万科样板间提案"
+        versions={[
+          {
+            id: "version_3",
+            versionNumber: 3,
+            rawPrompt: "living room, modern minimal, oak, stone, soft daylight",
+            createdAt: new Date("2026-04-29T12:00:00.000Z"),
+            generatedResults: [{ id: "result_3", imageUrl: "/samples/generated-v3.jpg", label: "结果预览" }]
+          },
+          {
+            id: "version_2",
+            versionNumber: 2,
+            rawPrompt: "living room, warm natural, oak, linen, morning light",
+            createdAt: new Date("2026-04-29T11:00:00.000Z"),
+            generatedResults: [{ id: "result_2", imageUrl: "/samples/generated-v2.jpg", label: "结果预览" }]
+          }
+        ]}
+      />
+    );
+
+    expect(screen.getAllByText("结果预览")).toHaveLength(2);
+    expect(screen.getByText("/samples/generated-v3.jpg")).toBeTruthy();
+    expect(screen.getByText("/samples/generated-v2.jpg")).toBeTruthy();
   });
 });

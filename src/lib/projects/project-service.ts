@@ -33,6 +33,13 @@ export async function getProject(projectId: string) {
       promptVersions: {
         orderBy: {
           versionNumber: "desc"
+        },
+        include: {
+          generatedResults: {
+            orderBy: {
+              createdAt: "desc"
+            }
+          }
         }
       },
       referenceImages: {

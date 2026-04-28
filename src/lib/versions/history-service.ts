@@ -7,6 +7,11 @@ export async function listRecentPromptHistory(limit = 24) {
     },
     take: limit,
     include: {
+      generatedResults: {
+        orderBy: {
+          createdAt: "desc"
+        }
+      },
       project: {
         select: {
           id: true,

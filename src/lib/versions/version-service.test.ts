@@ -33,6 +33,8 @@ describe("savePromptVersion", () => {
 
     expect(version.projectId).toBe(project.id);
     expect(version.versionNumber).toBe(1);
+    expect(version.generatedResults).toHaveLength(1);
+    expect(version.generatedResults[0]?.label).toBe("结果预览");
   });
 
   it("returns project versions in descending order", async () => {
