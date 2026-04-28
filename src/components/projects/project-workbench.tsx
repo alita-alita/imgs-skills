@@ -8,6 +8,7 @@ import { rewritePrompt } from "@/lib/prompt-engine/rewrite-prompt";
 
 import { PromptEditor } from "@/components/editor/prompt-editor";
 import { VersionCompare } from "@/components/history/version-compare";
+import { ReferenceImageUploader } from "@/components/assets/reference-image-uploader";
 
 interface ProjectWorkbenchProps {
   project: {
@@ -20,6 +21,7 @@ interface ProjectWorkbenchProps {
       versionNumber: number;
       rawPrompt: string;
       structuredPrompt: string;
+      isPreferred?: boolean;
       createdAt: Date;
       generatedResults: Array<{
         id: string;
@@ -38,9 +40,15 @@ interface ProjectWorkbenchProps {
       spaceType: string | null;
     }>;
   };
+  selectedTemplate?: {
+    id: string;
+    name: string;
+    spaceType: string | null;
+    structuredPrompt: string;
+  } | null;
 }
 
-export function ProjectWorkbench({ project }: ProjectWorkbenchProps) {
+export function ProjectWorkbench({ project, selectedTemplate = null }: ProjectWorkbenchProps) {
   const [versions, setVersions] = useState(project.promptVersions);
   const [resultDrafts, setResultDrafts] = useState<Record<string, string>>(() =>
     Object.fromEntries(
@@ -51,6 +59,10 @@ export function ProjectWorkbench({ project }: ProjectWorkbenchProps) {
   );
   const [savingResultId, setSavingResultId] = useState<string | null>(null);
   const initialPrompt = useMemo<InteriorPrompt>(() => {
+    if (selectedTemplate) {
+      return interiorPromptSchema.parse(JSON.parse(selectedTemplate.structuredPrompt) as unknown);
+    }
+
     if (project.promptVersions.length > 0) {
       const latestVersion = project.promptVersions[0];
       return interiorPromptSchema.parse(JSON.parse(latestVersion.structuredPrompt) as unknown);
@@ -62,17 +74,21 @@ export function ProjectWorkbench({ project }: ProjectWorkbenchProps) {
         : interiorPromptPresets["living-room-modern"];
 
     return preset;
-  }, [project.promptVersions, project.spaceType]);
+  }, [project.promptVersions, project.spaceType, selectedTemplate]);
 
   const [structuredPrompt, setStructuredPrompt] = useState<InteriorPrompt>(initialPrompt);
   const [rawPrompt, setRawPrompt] = useState(
-    project.promptVersions[0]?.rawPrompt ??
-      `${initialPrompt.spaceType.replace("-", " ")}, ${initialPrompt.style.replace("-", " ")}`
+    selectedTemplate
+      ? rewritePrompt(initialPrompt)
+      : project.promptVersions[0]?.rawPrompt ?? `${initialPrompt.spaceType.replace("-", " ")}, ${initialPrompt.style.replace("-", " ")}`
   );
   const [isSaving, setIsSaving] = useState(false);
   const [isSavingTemplate, setIsSavingTemplate] = useState(false);
   const [referenceImageUrl, setReferenceImageUrl] = useState("/samples/living-room.jpg");
   const [isAnalyzing, setIsAnalyzing] = useState(false);
+  const [preferredVersionId, setPreferredVersionId] = useState(
+    project.promptVersions.find((version) => version.isPreferred)?.id ?? null
+  );
 
   async function handleSaveVersion() {
     setIsSaving(true);
@@ -216,6 +232,31 @@ export function ProjectWorkbench({ project }: ProjectWorkbenchProps) {
     }
   }
 
+  async function handleSetPreferredVersion(versionId: string) {
+    const response = await fetch(`/api/projects/${project.id}/versions`, {
+      method: "PATCH",
+      headers: {
+        "Content-Type": "application/json"
+      },
+      body: JSON.stringify({
+        action: "setPreferred",
+        versionId
+      })
+    });
+
+    if (!response.ok) {
+      throw new Error("Failed to set preferred version");
+    }
+
+    setPreferredVersionId(versionId);
+    setVersions((currentVersions) =>
+      currentVersions.map((version) => ({
+        ...version,
+        isPreferred: version.id === versionId
+      }))
+    );
+  }
+
   async function handleUploadResultPreview(resultId: string, file: File | null) {
     if (file == null) {
       return;
@@ -247,24 +288,17 @@ export function ProjectWorkbench({ project }: ProjectWorkbenchProps) {
           <p>参考图数量：{project.referenceImages.length}</p>
           <p>模板数量：{project.templates.length}</p>
         </div>
-        <div className="mt-5 flex flex-col gap-3">
-          <label className="flex flex-col gap-2 text-sm text-stone-300">
-            参考图 URL
-            <input
-              className="rounded-2xl border border-stone-700 bg-stone-950 px-3 py-2 text-stone-100"
-              value={referenceImageUrl}
-              onChange={(event) => setReferenceImageUrl(event.target.value)}
-            />
-          </label>
-          <button
-            type="button"
-            className="rounded-full border border-stone-700 px-4 py-2 text-sm text-stone-100 transition hover:border-stone-500 disabled:cursor-not-allowed disabled:opacity-60"
-            onClick={handleAnalyzeReference}
-            disabled={isAnalyzing}
-          >
-            {isAnalyzing ? "分析中..." : "分析参考图"}
-          </button>
-        </div>
+        {selectedTemplate ? (
+          <div className="mt-5 rounded-2xl border border-sky-700/40 bg-sky-950/20 p-4 text-sm text-sky-100">
+            已从模板 <span className="font-medium">{selectedTemplate.name}</span> 载入当前草稿，可以直接继续编辑并保存为新版本。
+          </div>
+        ) : null}
+        <ReferenceImageUploader
+          value={referenceImageUrl}
+          isAnalyzing={isAnalyzing}
+          onChange={setReferenceImageUrl}
+          onAnalyze={handleAnalyzeReference}
+        />
       </div>
 
       <div className="rounded-3xl border border-stone-800 bg-stone-900/70 p-5">
@@ -313,7 +347,21 @@ export function ProjectWorkbench({ project }: ProjectWorkbenchProps) {
           ) : (
             versions.map((version) => (
               <article key={version.id} className="rounded-2xl border border-stone-800 bg-stone-950/70 p-4">
-                <p className="text-sm font-medium text-stone-100">版本 V{version.versionNumber}</p>
+                <div className="flex items-center justify-between gap-3">
+                  <div className="flex items-center gap-2">
+                    <p className="text-sm font-medium text-stone-100">版本 V{version.versionNumber}</p>
+                    {version.isPreferred ? (
+                      <span className="rounded-full bg-amber-100 px-2.5 py-1 text-xs font-medium text-amber-900">首选方案</span>
+                    ) : null}
+                  </div>
+                  <button
+                    type="button"
+                    className="rounded-full border border-amber-700/50 px-3 py-1.5 text-xs text-amber-100 transition hover:border-amber-500"
+                    onClick={() => handleSetPreferredVersion(version.id)}
+                  >
+                    {preferredVersionId === version.id ? "当前首选方案" : "设为首选方案"}
+                  </button>
+                </div>
                 <p className="mt-2 text-sm text-stone-300">{version.rawPrompt}</p>
                 {version.generatedResults.map((result) => (
                   <div key={result.id} className="mt-3 rounded-2xl border border-stone-800 bg-stone-900/60 p-3">

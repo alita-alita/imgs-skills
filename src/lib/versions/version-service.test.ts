@@ -3,7 +3,12 @@ import { beforeEach, describe, expect, it } from "vitest";
 import { db } from "@/lib/db";
 import { createProject } from "@/lib/projects/project-service";
 
-import { listPromptVersions, savePromptVersion, updateGeneratedResultPreview } from "./version-service";
+import {
+  listPromptVersions,
+  savePromptVersion,
+  setPreferredPromptVersion,
+  updateGeneratedResultPreview
+} from "./version-service";
 
 describe("savePromptVersion", () => {
   beforeEach(async () => {
@@ -92,5 +97,44 @@ describe("savePromptVersion", () => {
     });
 
     expect(updatedResult.imageUrl).toBe("https://cdn.example.com/render-789.jpg");
+  });
+
+  it("marks one version as the preferred option for the project", async () => {
+    const project = await createProject({
+      name: "project_999",
+      industry: "interior",
+      spaceType: "living-room"
+    });
+
+    await savePromptVersion({
+      projectId: project.id,
+      industry: "interior",
+      rawPrompt: "living room, modern minimal, oak",
+      structuredPrompt: {
+        spaceType: "living-room",
+        style: "modern-minimal"
+      }
+    });
+
+    const versionTwo = await savePromptVersion({
+      projectId: project.id,
+      industry: "interior",
+      rawPrompt: "living room, warm natural, oak, linen",
+      structuredPrompt: {
+        spaceType: "living-room",
+        style: "warm-natural"
+      }
+    });
+
+    const preferredVersion = await setPreferredPromptVersion({
+      projectId: project.id,
+      versionId: versionTwo.id
+    });
+
+    const versions = await listPromptVersions(project.id);
+
+    expect(preferredVersion.isPreferred).toBe(true);
+    expect(versions.find((version) => version.id === versionTwo.id)?.isPreferred).toBe(true);
+    expect(versions.filter((version) => version.isPreferred)).toHaveLength(1);
   });
 });

@@ -180,4 +180,32 @@ describe("VersionCompare", () => {
 
     expect(screen.queryByRole("dialog", { name: "结果图并排预览" })).toBeNull();
   });
+
+  it("shows a preferred badge on the selected version", () => {
+    render(
+      <VersionCompare
+        projectName="万科样板间提案"
+        versions={[
+          {
+            id: "version_3",
+            versionNumber: 3,
+            rawPrompt: "living room, modern minimal, oak, stone, soft daylight",
+            isPreferred: true,
+            createdAt: new Date("2026-04-29T12:00:00.000Z"),
+            generatedResults: [{ id: "result_3", imageUrl: "/samples/generated-v3.jpg", label: "结果预览" }]
+          },
+          {
+            id: "version_2",
+            versionNumber: 2,
+            rawPrompt: "living room, warm natural, oak, linen, morning light",
+            isPreferred: false,
+            createdAt: new Date("2026-04-29T11:00:00.000Z"),
+            generatedResults: [{ id: "result_2", imageUrl: "/samples/generated-v2.jpg", label: "结果预览" }]
+          }
+        ]}
+      />
+    );
+
+    expect(screen.getByText("首选方案")).toBeTruthy();
+  });
 });

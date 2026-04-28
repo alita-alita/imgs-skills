@@ -251,4 +251,91 @@ describe("ProjectWorkbench", () => {
 
     expect(screen.getByDisplayValue("data:image/png;base64,uploaded-preview")).toBeTruthy();
   });
+
+  it("marks a version as the preferred solution", async () => {
+    const fetchMock = vi.fn().mockResolvedValue({
+      ok: true,
+      json: async () => ({
+        id: "version_1",
+        versionNumber: 1,
+        isPreferred: true,
+        generatedResults: []
+      })
+    });
+
+    vi.stubGlobal("fetch", fetchMock);
+
+    render(
+      <ProjectWorkbench
+        project={{
+          id: "proj_1",
+          name: "project_456",
+          industry: "interior",
+          spaceType: "bedroom",
+          promptVersions: [
+            {
+              id: "version_1",
+              versionNumber: 1,
+              rawPrompt: "refined warm bedroom",
+              structuredPrompt: "{\"spaceType\":\"bedroom\",\"style\":\"warm-natural\"}",
+              isPreferred: false,
+              createdAt: new Date("2026-04-29T00:12:10.953Z"),
+              generatedResults: []
+            }
+          ],
+          referenceImages: [],
+          templates: []
+        }}
+      />
+    );
+
+    await userEvent.click(screen.getByRole("button", { name: "设为首选方案" }));
+
+    await waitFor(() => {
+      expect(fetchMock).toHaveBeenCalledWith(
+        "/api/projects/proj_1/versions",
+        expect.objectContaining({
+          method: "PATCH"
+        })
+      );
+    });
+
+    expect(screen.getByText("首选方案")).toBeTruthy();
+    expect(screen.getByRole("button", { name: "当前首选方案" })).toBeTruthy();
+  });
+
+  it("initializes the draft from a reused template", () => {
+    render(
+      <ProjectWorkbench
+        project={{
+          id: "proj_1",
+          name: "project_456",
+          industry: "interior",
+          spaceType: "bedroom",
+          promptVersions: [],
+          referenceImages: [],
+          templates: []
+        }}
+        selectedTemplate={{
+          id: "tpl_1",
+          name: "现代客厅模板",
+          spaceType: "living-room",
+          structuredPrompt: JSON.stringify({
+            spaceType: "living-room",
+            style: "modern-minimal",
+            materials: ["oak", "stone"],
+            colorPalette: ["warm white", "stone gray"],
+            lighting: "soft daylight",
+            cameraAngle: "wide angle",
+            decorElements: ["sofa", "floor lamp"],
+            outputPurpose: "concept render",
+            negativePrompt: "low quality, cluttered"
+          })
+        }}
+      />
+    );
+
+    expect(screen.getByText(/已从模板/)).toBeTruthy();
+    expect(screen.getByText(/living room, modern minimal, oak, stone/i)).toBeTruthy();
+  });
 });

@@ -12,6 +12,11 @@ export interface UpdateGeneratedResultPreviewInput {
   imageUrl: string;
 }
 
+export interface SetPreferredPromptVersionInput {
+  projectId: string;
+  versionId: string;
+}
+
 export async function savePromptVersion(input: SavePromptVersionInput) {
   const latestVersion = await db.promptVersion.findFirst({
     where: {
@@ -73,6 +78,36 @@ export async function updateGeneratedResultPreview(input: UpdateGeneratedResultP
     },
     data: {
       imageUrl: input.imageUrl
+    }
+  });
+}
+
+export async function setPreferredPromptVersion(input: SetPreferredPromptVersionInput) {
+  await db.$transaction([
+    db.promptVersion.updateMany({
+      where: {
+        projectId: input.projectId
+      },
+      data: {
+        isPreferred: false
+      }
+    }),
+    db.promptVersion.update({
+      where: {
+        id: input.versionId
+      },
+      data: {
+        isPreferred: true
+      }
+    })
+  ]);
+
+  return db.promptVersion.findUniqueOrThrow({
+    where: {
+      id: input.versionId
+    },
+    include: {
+      generatedResults: true
     }
   });
 }

@@ -1,6 +1,11 @@
 import { NextResponse } from "next/server";
 
-import { listPromptVersions, savePromptVersion, updateGeneratedResultPreview } from "@/lib/versions/version-service";
+import {
+  listPromptVersions,
+  savePromptVersion,
+  setPreferredPromptVersion,
+  updateGeneratedResultPreview
+} from "@/lib/versions/version-service";
 
 export async function GET(
   _request: Request,
@@ -33,11 +38,29 @@ export async function POST(
   return NextResponse.json(version, { status: 201 });
 }
 
-export async function PATCH(request: Request) {
-  const body = (await request.json()) as {
-    resultId: string;
-    imageUrl: string;
-  };
+export async function PATCH(
+  request: Request,
+  context: { params: Promise<{ projectId: string }> }
+) {
+  const { projectId } = await context.params;
+  const body = (await request.json()) as
+    | {
+        resultId: string;
+        imageUrl: string;
+      }
+    | {
+        versionId: string;
+        action: "setPreferred";
+      };
+
+  if ("action" in body && body.action === "setPreferred") {
+    const version = await setPreferredPromptVersion({
+      projectId,
+      versionId: body.versionId
+    });
+
+    return NextResponse.json(version);
+  }
 
   const result = await updateGeneratedResultPreview({
     resultId: body.resultId,

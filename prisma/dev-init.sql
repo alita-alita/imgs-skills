@@ -27,6 +27,7 @@ CREATE TABLE IF NOT EXISTS "PromptVersion" (
   "versionNumber" INTEGER NOT NULL,
   "rawPrompt" TEXT NOT NULL,
   "structuredPrompt" TEXT NOT NULL,
+  "isPreferred" BOOLEAN NOT NULL DEFAULT FALSE,
   "createdAt" DATETIME NOT NULL DEFAULT CURRENT_TIMESTAMP,
   CONSTRAINT "PromptVersion_projectId_fkey"
     FOREIGN KEY ("projectId") REFERENCES "Project" ("id")

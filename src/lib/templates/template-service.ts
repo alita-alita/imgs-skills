@@ -36,3 +36,11 @@ export async function listTemplates() {
     }
   });
 }
+
+export async function getTemplate(templateId: string) {
+  return db.template.findUnique({
+    where: {
+      id: templateId
+    }
+  });
+}

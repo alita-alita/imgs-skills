@@ -8,6 +8,7 @@ interface VersionCompareProps {
     id: string;
     versionNumber: number;
     rawPrompt: string;
+    isPreferred?: boolean;
     createdAt: Date;
     generatedResults: Array<{
       id: string;
@@ -153,7 +154,12 @@ export function VersionCompare({ projectName, versions }: VersionCompareProps) {
 
       <div className="mt-5 grid gap-4 lg:grid-cols-2">
         <article className="rounded-2xl border border-emerald-700/40 bg-emerald-950/20 p-4">
-          <p className="text-sm font-medium text-emerald-200">基准版本 V{baseVersion.versionNumber}</p>
+          <div className="flex items-center gap-2">
+            <p className="text-sm font-medium text-emerald-200">基准版本 V{baseVersion.versionNumber}</p>
+            {baseVersion.isPreferred ? (
+              <span className="rounded-full bg-emerald-100 px-2.5 py-1 text-xs font-medium text-emerald-900">首选方案</span>
+            ) : null}
+          </div>
           <p className="mt-2 text-xs text-emerald-100/80">
             {baseVersion.createdAt.toLocaleString("zh-CN", { hour12: false })}
           </p>
@@ -192,7 +198,12 @@ export function VersionCompare({ projectName, versions }: VersionCompareProps) {
         </article>
 
         <article className="rounded-2xl border border-sky-700/40 bg-sky-950/20 p-4">
-          <p className="text-sm font-medium text-sky-200">对比版本 V{compareVersion.versionNumber}</p>
+          <div className="flex items-center gap-2">
+            <p className="text-sm font-medium text-sky-200">对比版本 V{compareVersion.versionNumber}</p>
+            {compareVersion.isPreferred ? (
+              <span className="rounded-full bg-sky-100 px-2.5 py-1 text-xs font-medium text-sky-900">首选方案</span>
+            ) : null}
+          </div>
           <p className="mt-2 text-xs text-sky-100/80">
             {compareVersion.createdAt.toLocaleString("zh-CN", { hour12: false })}
           </p>
