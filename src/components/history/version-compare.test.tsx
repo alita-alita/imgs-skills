@@ -1,0 +1,75 @@
+import { render, screen } from "@testing-library/react";
+import userEvent from "@testing-library/user-event";
+import { describe, expect, it } from "vitest";
+
+import { VersionCompare } from "./version-compare";
+
+describe("VersionCompare", () => {
+  it("defaults to comparing the two latest versions", () => {
+    render(
+      <VersionCompare
+        projectName="万科样板间提案"
+        versions={[
+          {
+            id: "version_3",
+            versionNumber: 3,
+            rawPrompt: "living room, modern minimal, oak, stone, soft daylight",
+            createdAt: new Date("2026-04-29T12:00:00.000Z")
+          },
+          {
+            id: "version_2",
+            versionNumber: 2,
+            rawPrompt: "living room, warm natural, oak, linen, morning light",
+            createdAt: new Date("2026-04-29T11:00:00.000Z")
+          },
+          {
+            id: "version_1",
+            versionNumber: 1,
+            rawPrompt: "living room, neutral base, oak, white wall",
+            createdAt: new Date("2026-04-29T10:00:00.000Z")
+          }
+        ]}
+      />
+    );
+
+    expect(screen.getByText("基准版本 V3")).toBeTruthy();
+    expect(screen.getByText("对比版本 V2")).toBeTruthy();
+    expect(screen.getByText(/modern minimal, oak, stone/i)).toBeTruthy();
+    expect(screen.getByText(/warm natural, oak, linen/i)).toBeTruthy();
+  });
+
+  it("lets the user switch compared versions", async () => {
+    render(
+      <VersionCompare
+        projectName="万科样板间提案"
+        versions={[
+          {
+            id: "version_3",
+            versionNumber: 3,
+            rawPrompt: "living room, modern minimal, oak, stone, soft daylight",
+            createdAt: new Date("2026-04-29T12:00:00.000Z")
+          },
+          {
+            id: "version_2",
+            versionNumber: 2,
+            rawPrompt: "living room, warm natural, oak, linen, morning light",
+            createdAt: new Date("2026-04-29T11:00:00.000Z")
+          },
+          {
+            id: "version_1",
+            versionNumber: 1,
+            rawPrompt: "living room, neutral base, oak, white wall",
+            createdAt: new Date("2026-04-29T10:00:00.000Z")
+          }
+        ]}
+      />
+    );
+
+    await userEvent.selectOptions(screen.getAllByLabelText("基准版本")[0], "version_2");
+    await userEvent.selectOptions(screen.getAllByLabelText("对比版本")[0], "version_1");
+
+    expect(screen.getByText("基准版本 V2")).toBeTruthy();
+    expect(screen.getByText("对比版本 V1")).toBeTruthy();
+    expect(screen.getByText(/neutral base, oak, white wall/i)).toBeTruthy();
+  });
+});

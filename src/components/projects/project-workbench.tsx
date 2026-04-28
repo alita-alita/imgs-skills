@@ -7,6 +7,7 @@ import { interiorPromptSchema, type InteriorPrompt } from "@/features/interior/s
 import { rewritePrompt } from "@/lib/prompt-engine/rewrite-prompt";
 
 import { PromptEditor } from "@/components/editor/prompt-editor";
+import { VersionCompare } from "@/components/history/version-compare";
 
 interface ProjectWorkbenchProps {
   project: {
@@ -229,14 +230,7 @@ export function ProjectWorkbench({ project }: ProjectWorkbenchProps) {
         </div>
       </div>
 
-      <div className="rounded-3xl border border-stone-800 bg-stone-900/70 p-5">
-        <h2 className="text-lg font-medium text-stone-100">下一步</h2>
-        <ul className="mt-4 flex list-disc flex-col gap-3 pl-5 text-sm text-stone-300">
-          <li>把图片分析结果接入这个项目</li>
-          <li>增加结构化 Prompt 编辑器</li>
-          <li>保存生成历史与模板</li>
-        </ul>
-      </div>
+      <VersionCompare projectName={project.name} versions={versions} />
     </section>
   );
 }

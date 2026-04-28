@@ -1,0 +1,113 @@
+"use client";
+
+import { useMemo, useState } from "react";
+
+interface VersionCompareProps {
+  projectName: string;
+  versions: Array<{
+    id: string;
+    versionNumber: number;
+    rawPrompt: string;
+    createdAt: Date;
+  }>;
+}
+
+export function VersionCompare({ projectName, versions }: VersionCompareProps) {
+  const [baseVersionId, setBaseVersionId] = useState(versions[0]?.id ?? "");
+  const [compareVersionId, setCompareVersionId] = useState(versions[1]?.id ?? versions[0]?.id ?? "");
+
+  const baseVersion = useMemo(
+    () => versions.find((version) => version.id === baseVersionId) ?? versions[0] ?? null,
+    [baseVersionId, versions]
+  );
+
+  const compareVersion = useMemo(
+    () =>
+      versions.find((version) => version.id === compareVersionId) ??
+      versions[1] ??
+      versions[0] ??
+      null,
+    [compareVersionId, versions]
+  );
+
+  if (versions.length === 0) {
+    return (
+      <section className="rounded-3xl border border-dashed border-stone-700 bg-stone-900/40 p-6 text-stone-300">
+        <h2 className="text-lg font-medium text-stone-100">还没有版本历史</h2>
+        <p className="mt-2 text-sm text-stone-400">先在项目里保存几个 Prompt 版本，这里才会出现可比较的历史记录。</p>
+      </section>
+    );
+  }
+
+  if (versions.length === 1 || baseVersion == null || compareVersion == null) {
+    return (
+      <section className="rounded-3xl border border-stone-800 bg-stone-900/70 p-6">
+        <p className="text-xs uppercase tracking-[0.24em] text-stone-500">{projectName}</p>
+        <h2 className="mt-2 text-lg font-medium text-stone-100">还差一个版本才能开始对比</h2>
+        <p className="mt-2 text-sm text-stone-400">
+          当前只有 V{versions[0]?.versionNumber ?? 1}，再保存一个版本，就能直接对照两次调整的 Prompt 变化。
+        </p>
+      </section>
+    );
+  }
+
+  return (
+    <section className="rounded-3xl border border-stone-800 bg-stone-900/70 p-6">
+      <div className="flex flex-col gap-2">
+        <p className="text-xs uppercase tracking-[0.24em] text-stone-500">{projectName}</p>
+        <h2 className="text-lg font-medium text-stone-100">版本对比</h2>
+        <p className="text-sm text-stone-400">选择两版 Prompt，快速回看一次调整到底改变了什么。</p>
+      </div>
+
+      <div className="mt-5 grid gap-4 lg:grid-cols-2">
+        <label className="flex flex-col gap-2 text-sm text-stone-300">
+          基准版本
+          <select
+            className="rounded-2xl border border-stone-700 bg-stone-950 px-3 py-2 text-stone-100"
+            value={baseVersion.id}
+            onChange={(event) => setBaseVersionId(event.target.value)}
+          >
+            {versions.map((version) => (
+              <option key={version.id} value={version.id}>
+                V{version.versionNumber}
+              </option>
+            ))}
+          </select>
+        </label>
+
+        <label className="flex flex-col gap-2 text-sm text-stone-300">
+          对比版本
+          <select
+            className="rounded-2xl border border-stone-700 bg-stone-950 px-3 py-2 text-stone-100"
+            value={compareVersion.id}
+            onChange={(event) => setCompareVersionId(event.target.value)}
+          >
+            {versions.map((version) => (
+              <option key={version.id} value={version.id}>
+                V{version.versionNumber}
+              </option>
+            ))}
+          </select>
+        </label>
+      </div>
+
+      <div className="mt-5 grid gap-4 lg:grid-cols-2">
+        <article className="rounded-2xl border border-emerald-700/40 bg-emerald-950/20 p-4">
+          <p className="text-sm font-medium text-emerald-200">基准版本 V{baseVersion.versionNumber}</p>
+          <p className="mt-2 text-xs text-emerald-100/80">
+            {baseVersion.createdAt.toLocaleString("zh-CN", { hour12: false })}
+          </p>
+          <p className="mt-3 text-sm leading-6 text-stone-100">{baseVersion.rawPrompt}</p>
+        </article>
+
+        <article className="rounded-2xl border border-sky-700/40 bg-sky-950/20 p-4">
+          <p className="text-sm font-medium text-sky-200">对比版本 V{compareVersion.versionNumber}</p>
+          <p className="mt-2 text-xs text-sky-100/80">
+            {compareVersion.createdAt.toLocaleString("zh-CN", { hour12: false })}
+          </p>
+          <p className="mt-3 text-sm leading-6 text-stone-100">{compareVersion.rawPrompt}</p>
+        </article>
+      </div>
+    </section>
+  );
+}
