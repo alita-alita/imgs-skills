@@ -1,0 +1,64 @@
+generator client {
+  provider = "prisma-client-js"
+}
+
+datasource db {
+  provider = "sqlite"
+  url      = env("DATABASE_URL")
+}
+
+model Project {
+  id              String          @id @default(cuid())
+  name            String
+  industry        String
+  spaceType       String?
+  createdAt       DateTime        @default(now())
+  updatedAt       DateTime        @updatedAt
+  referenceImages ReferenceImage[]
+  promptVersions  PromptVersion[]
+  templates       Template[]
+}
+
+model ReferenceImage {
+  id        String   @id @default(cuid())
+  projectId String
+  url       String
+  kind      String
+  createdAt DateTime @default(now())
+  project   Project  @relation(fields: [projectId], references: [id], onDelete: Cascade)
+}
+
+model PromptVersion {
+  id               String    @id @default(cuid())
+  projectId        String
+  industry         String
+  versionNumber    Int
+  rawPrompt        String
+  structuredPrompt String
+  createdAt        DateTime  @default(now())
+  project          Project   @relation(fields: [projectId], references: [id], onDelete: Cascade)
+  generatedResults GeneratedResult[]
+
+  @@unique([projectId, versionNumber])
+}
+
+model Template {
+  id               String   @id @default(cuid())
+  projectId        String?
+  name             String
+  industry         String
+  spaceType        String?
+  structuredPrompt String
+  createdAt        DateTime @default(now())
+  updatedAt        DateTime @updatedAt
+  project          Project? @relation(fields: [projectId], references: [id], onDelete: SetNull)
+}
+
+model GeneratedResult {
+  id              String        @id @default(cuid())
+  promptVersionId String
+  imageUrl        String
+  label           String?
+  createdAt       DateTime      @default(now())
+  promptVersion   PromptVersion @relation(fields: [promptVersionId], references: [id], onDelete: Cascade)
+}
