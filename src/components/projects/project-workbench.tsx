@@ -56,6 +56,7 @@ export function ProjectWorkbench({ project }: ProjectWorkbenchProps) {
       `${initialPrompt.spaceType.replace("-", " ")}, ${initialPrompt.style.replace("-", " ")}`
   );
   const [isSaving, setIsSaving] = useState(false);
+  const [isSavingTemplate, setIsSavingTemplate] = useState(false);
   const [referenceImageUrl, setReferenceImageUrl] = useState("/samples/living-room.jpg");
   const [isAnalyzing, setIsAnalyzing] = useState(false);
 
@@ -118,6 +119,32 @@ export function ProjectWorkbench({ project }: ProjectWorkbenchProps) {
     }
   }
 
+  async function handleSaveTemplate() {
+    setIsSavingTemplate(true);
+
+    try {
+      const response = await fetch("/api/templates", {
+        method: "POST",
+        headers: {
+          "Content-Type": "application/json"
+        },
+        body: JSON.stringify({
+          projectId: project.id,
+          name: `${project.name}-模板-${versions.length + 1}`,
+          industry: project.industry,
+          spaceType: structuredPrompt.spaceType,
+          structuredPrompt
+        })
+      });
+
+      if (!response.ok) {
+        throw new Error("Failed to save template");
+      }
+    } finally {
+      setIsSavingTemplate(false);
+    }
+  }
+
   return (
     <section className="grid gap-6 lg:grid-cols-[1.1fr_1.2fr_1fr]">
       <div className="rounded-3xl border border-stone-800 bg-stone-900/70 p-5">
@@ -174,6 +201,14 @@ export function ProjectWorkbench({ project }: ProjectWorkbenchProps) {
             disabled={isSaving}
           >
             {isSaving ? "保存中..." : "保存当前版本"}
+          </button>
+          <button
+            type="button"
+            className="ml-3 rounded-full border border-stone-700 px-4 py-2 text-sm text-stone-100 transition hover:border-stone-500 disabled:cursor-not-allowed disabled:opacity-60"
+            onClick={handleSaveTemplate}
+            disabled={isSavingTemplate}
+          >
+            {isSavingTemplate ? "模板保存中..." : "保存为模板"}
           </button>
         </div>
         <div className="mt-4 flex flex-col gap-3">
