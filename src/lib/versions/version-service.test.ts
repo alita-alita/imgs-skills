@@ -3,7 +3,7 @@ import { beforeEach, describe, expect, it } from "vitest";
 import { db } from "@/lib/db";
 import { createProject } from "@/lib/projects/project-service";
 
-import { listPromptVersions, savePromptVersion } from "./version-service";
+import { listPromptVersions, savePromptVersion, updateGeneratedResultPreview } from "./version-service";
 
 describe("savePromptVersion", () => {
   beforeEach(async () => {
@@ -67,5 +67,30 @@ describe("savePromptVersion", () => {
     const versions = await listPromptVersions(project.id);
 
     expect(versions[0].versionNumber).toBeGreaterThan(versions[1].versionNumber);
+  });
+
+  it("updates the preview image url for a generated result", async () => {
+    const project = await createProject({
+      name: "project_789",
+      industry: "interior",
+      spaceType: "living-room"
+    });
+
+    const version = await savePromptVersion({
+      projectId: project.id,
+      industry: "interior",
+      rawPrompt: "living room, modern minimal, oak",
+      structuredPrompt: {
+        spaceType: "living-room",
+        style: "modern-minimal"
+      }
+    });
+
+    const updatedResult = await updateGeneratedResultPreview({
+      resultId: version.generatedResults[0]!.id,
+      imageUrl: "https://cdn.example.com/render-789.jpg"
+    });
+
+    expect(updatedResult.imageUrl).toBe("https://cdn.example.com/render-789.jpg");
   });
 });

@@ -1,6 +1,6 @@
 import { NextResponse } from "next/server";
 
-import { listPromptVersions, savePromptVersion } from "@/lib/versions/version-service";
+import { listPromptVersions, savePromptVersion, updateGeneratedResultPreview } from "@/lib/versions/version-service";
 
 export async function GET(
   _request: Request,
@@ -31,4 +31,18 @@ export async function POST(
   });
 
   return NextResponse.json(version, { status: 201 });
+}
+
+export async function PATCH(request: Request) {
+  const body = (await request.json()) as {
+    resultId: string;
+    imageUrl: string;
+  };
+
+  const result = await updateGeneratedResultPreview({
+    resultId: body.resultId,
+    imageUrl: body.imageUrl
+  });
+
+  return NextResponse.json(result);
 }

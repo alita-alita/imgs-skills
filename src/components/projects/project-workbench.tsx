@@ -42,6 +42,14 @@ interface ProjectWorkbenchProps {
 
 export function ProjectWorkbench({ project }: ProjectWorkbenchProps) {
   const [versions, setVersions] = useState(project.promptVersions);
+  const [resultDrafts, setResultDrafts] = useState<Record<string, string>>(() =>
+    Object.fromEntries(
+      project.promptVersions.flatMap((version) =>
+        version.generatedResults.map((result) => [result.id, result.imageUrl] as const)
+      )
+    )
+  );
+  const [savingResultId, setSavingResultId] = useState<string | null>(null);
   const initialPrompt = useMemo<InteriorPrompt>(() => {
     if (project.promptVersions.length > 0) {
       const latestVersion = project.promptVersions[0];
@@ -87,6 +95,10 @@ export function ProjectWorkbench({ project }: ProjectWorkbenchProps) {
       }
 
       const nextVersion = (await response.json()) as (typeof project.promptVersions)[number];
+      setResultDrafts((currentDrafts) => ({
+        ...currentDrafts,
+        ...Object.fromEntries(nextVersion.generatedResults.map((result) => [result.id, result.imageUrl] as const))
+      }));
       setVersions((currentVersions) => [nextVersion, ...currentVersions]);
     } finally {
       setIsSaving(false);
@@ -148,6 +160,59 @@ export function ProjectWorkbench({ project }: ProjectWorkbenchProps) {
       }
     } finally {
       setIsSavingTemplate(false);
+    }
+  }
+
+  async function handleUpdateResultPreview(versionId: string, resultId: string) {
+    const imageUrl = resultDrafts[resultId]?.trim();
+
+    if (imageUrl == null || imageUrl.length === 0) {
+      return;
+    }
+
+    setSavingResultId(resultId);
+
+    try {
+      const response = await fetch(`/api/projects/${project.id}/versions`, {
+        method: "PATCH",
+        headers: {
+          "Content-Type": "application/json"
+        },
+        body: JSON.stringify({
+          resultId,
+          imageUrl
+        })
+      });
+
+      if (!response.ok) {
+        throw new Error("Failed to update generated result");
+      }
+
+      const updatedResult = (await response.json()) as {
+        id: string;
+        imageUrl: string;
+        label: string | null;
+      };
+
+      setResultDrafts((currentDrafts) => ({
+        ...currentDrafts,
+        [updatedResult.id]: updatedResult.imageUrl
+      }));
+
+      setVersions((currentVersions) =>
+        currentVersions.map((version) =>
+          version.id !== versionId
+            ? version
+            : {
+                ...version,
+                generatedResults: version.generatedResults.map((result) =>
+                  result.id === updatedResult.id ? { ...result, imageUrl: updatedResult.imageUrl } : result
+                )
+              }
+        )
+      );
+    } finally {
+      setSavingResultId(null);
     }
   }
 
@@ -229,6 +294,33 @@ export function ProjectWorkbench({ project }: ProjectWorkbenchProps) {
               <article key={version.id} className="rounded-2xl border border-stone-800 bg-stone-950/70 p-4">
                 <p className="text-sm font-medium text-stone-100">版本 V{version.versionNumber}</p>
                 <p className="mt-2 text-sm text-stone-300">{version.rawPrompt}</p>
+                {version.generatedResults.map((result) => (
+                  <div key={result.id} className="mt-3 rounded-2xl border border-stone-800 bg-stone-900/60 p-3">
+                    <label className="flex flex-col gap-2 text-sm text-stone-300">
+                      版本 V{version.versionNumber} 结果图 URL
+                      <input
+                        className="rounded-2xl border border-stone-700 bg-stone-950 px-3 py-2 text-stone-100"
+                        value={resultDrafts[result.id] ?? result.imageUrl}
+                        onChange={(event) =>
+                          setResultDrafts((currentDrafts) => ({
+                            ...currentDrafts,
+                            [result.id]: event.target.value
+                          }))
+                        }
+                      />
+                    </label>
+                    <button
+                      type="button"
+                      className="mt-3 rounded-full border border-stone-700 px-4 py-2 text-sm text-stone-100 transition hover:border-stone-500 disabled:cursor-not-allowed disabled:opacity-60"
+                      onClick={() => handleUpdateResultPreview(version.id, result.id)}
+                      disabled={savingResultId === result.id}
+                    >
+                      {savingResultId === result.id
+                        ? `更新版本 V${version.versionNumber} 中...`
+                        : `更新版本 V${version.versionNumber} 结果图`}
+                    </button>
+                  </div>
+                ))}
               </article>
             ))
           )}

@@ -7,6 +7,11 @@ export interface SavePromptVersionInput {
   structuredPrompt: Record<string, unknown>;
 }
 
+export interface UpdateGeneratedResultPreviewInput {
+  resultId: string;
+  imageUrl: string;
+}
+
 export async function savePromptVersion(input: SavePromptVersionInput) {
   const latestVersion = await db.promptVersion.findFirst({
     where: {
@@ -57,6 +62,17 @@ export async function listPromptVersions(projectId: string) {
     },
     include: {
       generatedResults: true
+    }
+  });
+}
+
+export async function updateGeneratedResultPreview(input: UpdateGeneratedResultPreviewInput) {
+  return db.generatedResult.update({
+    where: {
+      id: input.resultId
+    },
+    data: {
+      imageUrl: input.imageUrl
     }
   });
 }
