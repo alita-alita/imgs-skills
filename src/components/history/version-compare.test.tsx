@@ -1,8 +1,12 @@
-import { render, screen } from "@testing-library/react";
+import { cleanup, render, screen } from "@testing-library/react";
 import userEvent from "@testing-library/user-event";
-import { describe, expect, it } from "vitest";
+import { afterEach, describe, expect, it } from "vitest";
 
 import { VersionCompare } from "./version-compare";
+
+afterEach(() => {
+  cleanup();
+});
 
 describe("VersionCompare", () => {
   it("defaults to comparing the two latest versions", () => {
@@ -71,5 +75,37 @@ describe("VersionCompare", () => {
     expect(screen.getByText("基准版本 V2")).toBeTruthy();
     expect(screen.getByText("对比版本 V1")).toBeTruthy();
     expect(screen.getByText(/neutral base, oak, white wall/i)).toBeTruthy();
+  });
+
+  it("shows added and removed prompt terms between two versions", () => {
+    render(
+      <VersionCompare
+        projectName="万科样板间提案"
+        versions={[
+          {
+            id: "version_3",
+            versionNumber: 3,
+            rawPrompt: "living room, modern minimal, oak, stone, soft daylight",
+            createdAt: new Date("2026-04-29T12:00:00.000Z")
+          },
+          {
+            id: "version_2",
+            versionNumber: 2,
+            rawPrompt: "living room, warm natural, oak, linen, morning light",
+            createdAt: new Date("2026-04-29T11:00:00.000Z")
+          }
+        ]}
+      />
+    );
+
+    expect(screen.getByText("新增词项")).toBeTruthy();
+    expect(screen.getByText("移除词项")).toBeTruthy();
+    expect(screen.getByText("保留重点")).toBeTruthy();
+    expect(screen.getByText("modern minimal")).toBeTruthy();
+    expect(screen.getByText("stone")).toBeTruthy();
+    expect(screen.getByText("warm natural")).toBeTruthy();
+    expect(screen.getByText("linen")).toBeTruthy();
+    expect(screen.getByText("living room")).toBeTruthy();
+    expect(screen.getByText("oak")).toBeTruthy();
   });
 });

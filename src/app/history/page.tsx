@@ -2,6 +2,8 @@ import { AppShell } from "@/components/layout/app-shell";
 import { VersionCompare } from "@/components/history/version-compare";
 import { listRecentPromptHistory } from "@/lib/versions/history-service";
 
+export const dynamic = "force-dynamic";
+
 export default async function HistoryPage() {
   const history = await listRecentPromptHistory();
   const groupedHistory = Object.values(

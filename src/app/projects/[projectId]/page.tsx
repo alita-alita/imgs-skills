@@ -4,6 +4,8 @@ import { AppShell } from "@/components/layout/app-shell";
 import { ProjectWorkbench } from "@/components/projects/project-workbench";
 import { getProject } from "@/lib/projects/project-service";
 
+export const dynamic = "force-dynamic";
+
 export default async function ProjectDetailPage({
   params
 }: {

@@ -2,6 +2,8 @@ import { AppShell } from "@/components/layout/app-shell";
 import { TemplateLibrary } from "@/components/templates/template-library";
 import { listTemplates } from "@/lib/templates/template-service";
 
+export const dynamic = "force-dynamic";
+
 export default async function TemplatesPage() {
   const templates = await listTemplates();
 

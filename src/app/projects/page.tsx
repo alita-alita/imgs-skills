@@ -2,6 +2,8 @@ import { AppShell } from "@/components/layout/app-shell";
 import { ProjectList } from "@/components/projects/project-list";
 import { listProjects } from "@/lib/projects/project-service";
 
+export const dynamic = "force-dynamic";
+
 export default async function ProjectsPage() {
   const projects = await listProjects();
 

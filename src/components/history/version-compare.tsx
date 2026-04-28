@@ -12,6 +12,13 @@ interface VersionCompareProps {
   }>;
 }
 
+function extractPromptTerms(rawPrompt: string) {
+  return rawPrompt
+    .split(",")
+    .map((term) => term.trim())
+    .filter(Boolean);
+}
+
 export function VersionCompare({ projectName, versions }: VersionCompareProps) {
   const [baseVersionId, setBaseVersionId] = useState(versions[0]?.id ?? "");
   const [compareVersionId, setCompareVersionId] = useState(versions[1]?.id ?? versions[0]?.id ?? "");
@@ -29,6 +36,27 @@ export function VersionCompare({ projectName, versions }: VersionCompareProps) {
       null,
     [compareVersionId, versions]
   );
+
+  const diffSummary = useMemo(() => {
+    if (baseVersion == null || compareVersion == null) {
+      return {
+        added: [] as string[],
+        removed: [] as string[],
+        shared: [] as string[]
+      };
+    }
+
+    const baseTerms = extractPromptTerms(baseVersion.rawPrompt);
+    const compareTerms = extractPromptTerms(compareVersion.rawPrompt);
+    const compareTermSet = new Set(compareTerms);
+    const baseTermSet = new Set(baseTerms);
+
+    return {
+      added: baseTerms.filter((term) => !compareTermSet.has(term)),
+      removed: compareTerms.filter((term) => !baseTermSet.has(term)),
+      shared: baseTerms.filter((term) => compareTermSet.has(term))
+    };
+  }, [baseVersion, compareVersion]);
 
   if (versions.length === 0) {
     return (
@@ -106,6 +134,53 @@ export function VersionCompare({ projectName, versions }: VersionCompareProps) {
             {compareVersion.createdAt.toLocaleString("zh-CN", { hour12: false })}
           </p>
           <p className="mt-3 text-sm leading-6 text-stone-100">{compareVersion.rawPrompt}</p>
+        </article>
+      </div>
+
+      <div className="mt-5 grid gap-4 lg:grid-cols-3">
+        <article className="rounded-2xl border border-emerald-700/30 bg-emerald-950/10 p-4">
+          <p className="text-sm font-medium text-emerald-200">新增词项</p>
+          <div className="mt-3 flex flex-wrap gap-2">
+            {diffSummary.added.length === 0 ? (
+              <p className="text-sm text-stone-400">这次没有新增词项。</p>
+            ) : (
+              diffSummary.added.map((term) => (
+                <span key={`added-${term}`} className="rounded-full bg-emerald-950/70 px-3 py-1 text-sm text-emerald-100">
+                  {term}
+                </span>
+              ))
+            )}
+          </div>
+        </article>
+
+        <article className="rounded-2xl border border-rose-700/30 bg-rose-950/10 p-4">
+          <p className="text-sm font-medium text-rose-200">移除词项</p>
+          <div className="mt-3 flex flex-wrap gap-2">
+            {diffSummary.removed.length === 0 ? (
+              <p className="text-sm text-stone-400">这次没有移除词项。</p>
+            ) : (
+              diffSummary.removed.map((term) => (
+                <span key={`removed-${term}`} className="rounded-full bg-rose-950/70 px-3 py-1 text-sm text-rose-100">
+                  {term}
+                </span>
+              ))
+            )}
+          </div>
+        </article>
+
+        <article className="rounded-2xl border border-stone-700/60 bg-stone-950/40 p-4">
+          <p className="text-sm font-medium text-stone-100">保留重点</p>
+          <div className="mt-3 flex flex-wrap gap-2">
+            {diffSummary.shared.length === 0 ? (
+              <p className="text-sm text-stone-400">两版之间暂时没有共同词项。</p>
+            ) : (
+              diffSummary.shared.map((term) => (
+                <span key={`shared-${term}`} className="rounded-full bg-stone-800 px-3 py-1 text-sm text-stone-200">
+                  {term}
+                </span>
+              ))
+            )}
+          </div>
         </article>
       </div>
     </section>
