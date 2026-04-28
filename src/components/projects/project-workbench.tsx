@@ -1,3 +1,12 @@
+"use client";
+
+import { useMemo, useState } from "react";
+
+import { interiorPromptPresets } from "@/features/interior/defaults";
+import { interiorPromptSchema, type InteriorPrompt } from "@/features/interior/schema";
+
+import { PromptEditor } from "@/components/editor/prompt-editor";
+
 interface ProjectWorkbenchProps {
   project: {
     id: string;
@@ -25,6 +34,26 @@ interface ProjectWorkbenchProps {
 }
 
 export function ProjectWorkbench({ project }: ProjectWorkbenchProps) {
+  const initialPrompt = useMemo<InteriorPrompt>(() => {
+    if (project.promptVersions.length > 0) {
+      const latestVersion = project.promptVersions[0];
+      return interiorPromptSchema.parse(JSON.parse(latestVersion.structuredPrompt) as unknown);
+    }
+
+    const preset =
+      project.spaceType && project.spaceType === "bedroom"
+        ? interiorPromptPresets["bedroom-warm"]
+        : interiorPromptPresets["living-room-modern"];
+
+    return preset;
+  }, [project.promptVersions, project.spaceType]);
+
+  const [structuredPrompt, setStructuredPrompt] = useState<InteriorPrompt>(initialPrompt);
+  const [rawPrompt, setRawPrompt] = useState(
+    project.promptVersions[0]?.rawPrompt ??
+      `${initialPrompt.spaceType.replace("-", " ")}, ${initialPrompt.style.replace("-", " ")}`
+  );
+
   return (
     <section className="grid gap-6 lg:grid-cols-[1.1fr_1.2fr_1fr]">
       <div className="rounded-3xl border border-stone-800 bg-stone-900/70 p-5">
@@ -38,8 +67,28 @@ export function ProjectWorkbench({ project }: ProjectWorkbenchProps) {
       </div>
 
       <div className="rounded-3xl border border-stone-800 bg-stone-900/70 p-5">
+        <h2 className="text-lg font-medium text-stone-100">Prompt 编辑器</h2>
+        <p className="mt-2 text-sm text-stone-400">先用结构化方式编辑，再切换到原始 Prompt 检查文本表达。</p>
+        <div className="mt-4">
+          <PromptEditor
+            industry="interior"
+            value={structuredPrompt}
+            onChange={(nextStructuredPrompt, nextRawPrompt) => {
+              setStructuredPrompt(nextStructuredPrompt);
+              setRawPrompt(nextRawPrompt);
+            }}
+          />
+        </div>
+      </div>
+
+      <div className="rounded-3xl border border-stone-800 bg-stone-900/70 p-5">
         <h2 className="text-lg font-medium text-stone-100">Prompt 版本</h2>
+        <p className="mt-2 text-sm text-stone-400">当前原始 Prompt 会随着结构化字段变化实时更新。</p>
         <div className="mt-4 flex flex-col gap-3">
+          <article className="rounded-2xl border border-emerald-700/40 bg-emerald-950/30 p-4">
+            <p className="text-sm font-medium text-emerald-200">当前草稿</p>
+            <p className="mt-2 text-sm text-stone-200">{rawPrompt}</p>
+          </article>
           {project.promptVersions.length === 0 ? (
             <p className="text-sm text-stone-400">还没有保存版本，下一步会把编辑器和保存动作接进这里。</p>
           ) : (
