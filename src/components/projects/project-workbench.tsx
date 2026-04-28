@@ -4,6 +4,7 @@ import { useMemo, useState } from "react";
 
 import { interiorPromptPresets } from "@/features/interior/defaults";
 import { interiorPromptSchema, type InteriorPrompt } from "@/features/interior/schema";
+import { rewritePrompt } from "@/lib/prompt-engine/rewrite-prompt";
 
 import { PromptEditor } from "@/components/editor/prompt-editor";
 
@@ -55,6 +56,8 @@ export function ProjectWorkbench({ project }: ProjectWorkbenchProps) {
       `${initialPrompt.spaceType.replace("-", " ")}, ${initialPrompt.style.replace("-", " ")}`
   );
   const [isSaving, setIsSaving] = useState(false);
+  const [referenceImageUrl, setReferenceImageUrl] = useState("/samples/living-room.jpg");
+  const [isAnalyzing, setIsAnalyzing] = useState(false);
 
   async function handleSaveVersion() {
     setIsSaving(true);
@@ -83,6 +86,38 @@ export function ProjectWorkbench({ project }: ProjectWorkbenchProps) {
     }
   }
 
+  async function handleAnalyzeReference() {
+    setIsAnalyzing(true);
+
+    try {
+      const response = await fetch("/api/analyze-image", {
+        method: "POST",
+        headers: {
+          "Content-Type": "application/json"
+        },
+        body: JSON.stringify({
+          imageUrl: referenceImageUrl,
+          industry: project.industry
+        })
+      });
+
+      if (!response.ok) {
+        throw new Error("Failed to analyze image");
+      }
+
+      const body = (await response.json()) as {
+        industry: string;
+        prompt: InteriorPrompt;
+      };
+
+      const nextPrompt = interiorPromptSchema.parse(body.prompt);
+      setStructuredPrompt(nextPrompt);
+      setRawPrompt(rewritePrompt(nextPrompt));
+    } finally {
+      setIsAnalyzing(false);
+    }
+  }
+
   return (
     <section className="grid gap-6 lg:grid-cols-[1.1fr_1.2fr_1fr]">
       <div className="rounded-3xl border border-stone-800 bg-stone-900/70 p-5">
@@ -92,6 +127,24 @@ export function ProjectWorkbench({ project }: ProjectWorkbenchProps) {
           <p>行业：{project.industry}</p>
           <p>参考图数量：{project.referenceImages.length}</p>
           <p>模板数量：{project.templates.length}</p>
+        </div>
+        <div className="mt-5 flex flex-col gap-3">
+          <label className="flex flex-col gap-2 text-sm text-stone-300">
+            参考图 URL
+            <input
+              className="rounded-2xl border border-stone-700 bg-stone-950 px-3 py-2 text-stone-100"
+              value={referenceImageUrl}
+              onChange={(event) => setReferenceImageUrl(event.target.value)}
+            />
+          </label>
+          <button
+            type="button"
+            className="rounded-full border border-stone-700 px-4 py-2 text-sm text-stone-100 transition hover:border-stone-500 disabled:cursor-not-allowed disabled:opacity-60"
+            onClick={handleAnalyzeReference}
+            disabled={isAnalyzing}
+          >
+            {isAnalyzing ? "分析中..." : "分析参考图"}
+          </button>
         </div>
       </div>
 

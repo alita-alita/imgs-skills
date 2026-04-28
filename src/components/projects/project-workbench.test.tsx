@@ -59,4 +59,58 @@ describe("ProjectWorkbench", () => {
 
     expect(await screen.findByText("版本 V3")).toBeTruthy();
   });
+
+  it("analyzes a reference image url and fills the editor state", async () => {
+    const fetchMock = vi.fn().mockResolvedValue({
+      ok: true,
+      json: async () => ({
+        industry: "interior",
+        prompt: {
+          spaceType: "living-room",
+          style: "modern-minimal",
+          materials: ["oak", "stone"],
+          colorPalette: ["warm white", "stone gray"],
+          lighting: "soft daylight",
+          cameraAngle: "wide angle",
+          decorElements: ["sofa", "floor lamp"],
+          outputPurpose: "concept render",
+          negativePrompt: "low quality, cluttered"
+        }
+      })
+    });
+
+    vi.stubGlobal("fetch", fetchMock);
+
+    render(
+      <ProjectWorkbench
+        project={{
+          id: "proj_1",
+          name: "project_456",
+          industry: "interior",
+          spaceType: "bedroom",
+          promptVersions: [],
+          referenceImages: [],
+          templates: []
+        }}
+      />
+    );
+
+    const referenceUrlInput = screen.getAllByDisplayValue("/samples/living-room.jpg")[0];
+
+    await userEvent.clear(referenceUrlInput);
+    await userEvent.type(referenceUrlInput, "/samples/living-room.jpg");
+    await userEvent.click(screen.getAllByRole("button", { name: "分析参考图" })[0]);
+
+    await waitFor(() => {
+      expect(fetchMock).toHaveBeenCalledWith(
+        "/api/analyze-image",
+        expect.objectContaining({
+          method: "POST"
+        })
+      );
+    });
+
+    expect(await screen.findByDisplayValue("living-room")).toBeTruthy();
+    expect(screen.getByText(/living room, modern minimal, oak, stone/i)).toBeTruthy();
+  });
 });
