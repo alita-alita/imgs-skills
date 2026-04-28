@@ -1,0 +1,34 @@
+import { NextResponse } from "next/server";
+
+import { listPromptVersions, savePromptVersion } from "@/lib/versions/version-service";
+
+export async function GET(
+  _request: Request,
+  context: { params: Promise<{ projectId: string }> }
+) {
+  const { projectId } = await context.params;
+  const versions = await listPromptVersions(projectId);
+
+  return NextResponse.json({ versions });
+}
+
+export async function POST(
+  request: Request,
+  context: { params: Promise<{ projectId: string }> }
+) {
+  const { projectId } = await context.params;
+  const body = (await request.json()) as {
+    industry: string;
+    rawPrompt: string;
+    structuredPrompt: Record<string, unknown>;
+  };
+
+  const version = await savePromptVersion({
+    projectId,
+    industry: body.industry,
+    rawPrompt: body.rawPrompt,
+    structuredPrompt: body.structuredPrompt
+  });
+
+  return NextResponse.json(version, { status: 201 });
+}

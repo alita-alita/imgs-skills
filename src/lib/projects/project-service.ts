@@ -15,3 +15,36 @@ export async function createProject(input: CreateProjectInput) {
     }
   });
 }
+
+export async function listProjects() {
+  return db.project.findMany({
+    orderBy: {
+      updatedAt: "desc"
+    }
+  });
+}
+
+export async function getProject(projectId: string) {
+  return db.project.findUnique({
+    where: {
+      id: projectId
+    },
+    include: {
+      promptVersions: {
+        orderBy: {
+          versionNumber: "desc"
+        }
+      },
+      referenceImages: {
+        orderBy: {
+          createdAt: "desc"
+        }
+      },
+      templates: {
+        orderBy: {
+          updatedAt: "desc"
+        }
+      }
+    }
+  });
+}

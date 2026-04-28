@@ -1,0 +1,69 @@
+import { beforeEach, describe, expect, it } from "vitest";
+
+import { db } from "@/lib/db";
+import { createProject } from "@/lib/projects/project-service";
+
+import { listPromptVersions, savePromptVersion } from "./version-service";
+
+describe("savePromptVersion", () => {
+  beforeEach(async () => {
+    await db.generatedResult.deleteMany();
+    await db.promptVersion.deleteMany();
+    await db.template.deleteMany();
+    await db.referenceImage.deleteMany();
+    await db.project.deleteMany();
+  });
+
+  it("stores a structured prompt revision for a project", async () => {
+    const project = await createProject({
+      name: "project_123",
+      industry: "interior",
+      spaceType: "living-room"
+    });
+
+    const version = await savePromptVersion({
+      projectId: project.id,
+      industry: "interior",
+      rawPrompt: "modern minimal living room",
+      structuredPrompt: {
+        spaceType: "living-room",
+        style: "modern-minimal"
+      }
+    });
+
+    expect(version.projectId).toBe(project.id);
+    expect(version.versionNumber).toBe(1);
+  });
+
+  it("returns project versions in descending order", async () => {
+    const project = await createProject({
+      name: "project_456",
+      industry: "interior",
+      spaceType: "bedroom"
+    });
+
+    await savePromptVersion({
+      projectId: project.id,
+      industry: "interior",
+      rawPrompt: "warm bedroom",
+      structuredPrompt: {
+        spaceType: "bedroom",
+        style: "warm-natural"
+      }
+    });
+
+    await savePromptVersion({
+      projectId: project.id,
+      industry: "interior",
+      rawPrompt: "refined warm bedroom",
+      structuredPrompt: {
+        spaceType: "bedroom",
+        style: "warm-natural"
+      }
+    });
+
+    const versions = await listPromptVersions(project.id);
+
+    expect(versions[0].versionNumber).toBeGreaterThan(versions[1].versionNumber);
+  });
+});
