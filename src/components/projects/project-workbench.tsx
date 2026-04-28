@@ -34,6 +34,7 @@ interface ProjectWorkbenchProps {
 }
 
 export function ProjectWorkbench({ project }: ProjectWorkbenchProps) {
+  const [versions, setVersions] = useState(project.promptVersions);
   const initialPrompt = useMemo<InteriorPrompt>(() => {
     if (project.promptVersions.length > 0) {
       const latestVersion = project.promptVersions[0];
@@ -53,6 +54,34 @@ export function ProjectWorkbench({ project }: ProjectWorkbenchProps) {
     project.promptVersions[0]?.rawPrompt ??
       `${initialPrompt.spaceType.replace("-", " ")}, ${initialPrompt.style.replace("-", " ")}`
   );
+  const [isSaving, setIsSaving] = useState(false);
+
+  async function handleSaveVersion() {
+    setIsSaving(true);
+
+    try {
+      const response = await fetch(`/api/projects/${project.id}/versions`, {
+        method: "POST",
+        headers: {
+          "Content-Type": "application/json"
+        },
+        body: JSON.stringify({
+          industry: project.industry,
+          rawPrompt,
+          structuredPrompt
+        })
+      });
+
+      if (!response.ok) {
+        throw new Error("Failed to save version");
+      }
+
+      const nextVersion = (await response.json()) as (typeof project.promptVersions)[number];
+      setVersions((currentVersions) => [nextVersion, ...currentVersions]);
+    } finally {
+      setIsSaving(false);
+    }
+  }
 
   return (
     <section className="grid gap-6 lg:grid-cols-[1.1fr_1.2fr_1fr]">
@@ -84,15 +113,25 @@ export function ProjectWorkbench({ project }: ProjectWorkbenchProps) {
       <div className="rounded-3xl border border-stone-800 bg-stone-900/70 p-5">
         <h2 className="text-lg font-medium text-stone-100">Prompt 版本</h2>
         <p className="mt-2 text-sm text-stone-400">当前原始 Prompt 会随着结构化字段变化实时更新。</p>
+        <div className="mt-4">
+          <button
+            type="button"
+            className="rounded-full bg-stone-100 px-4 py-2 text-sm font-medium text-stone-900 transition hover:bg-white disabled:cursor-not-allowed disabled:opacity-60"
+            onClick={handleSaveVersion}
+            disabled={isSaving}
+          >
+            {isSaving ? "保存中..." : "保存当前版本"}
+          </button>
+        </div>
         <div className="mt-4 flex flex-col gap-3">
           <article className="rounded-2xl border border-emerald-700/40 bg-emerald-950/30 p-4">
             <p className="text-sm font-medium text-emerald-200">当前草稿</p>
             <p className="mt-2 text-sm text-stone-200">{rawPrompt}</p>
           </article>
-          {project.promptVersions.length === 0 ? (
+          {versions.length === 0 ? (
             <p className="text-sm text-stone-400">还没有保存版本，下一步会把编辑器和保存动作接进这里。</p>
           ) : (
-            project.promptVersions.map((version) => (
+            versions.map((version) => (
               <article key={version.id} className="rounded-2xl border border-stone-800 bg-stone-950/70 p-4">
                 <p className="text-sm font-medium text-stone-100">版本 V{version.versionNumber}</p>
                 <p className="mt-2 text-sm text-stone-300">{version.rawPrompt}</p>
