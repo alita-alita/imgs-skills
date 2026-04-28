@@ -53,6 +53,7 @@ function previewAccent(seed: string) {
 export function VersionCompare({ projectName, versions }: VersionCompareProps) {
   const [baseVersionId, setBaseVersionId] = useState(versions[0]?.id ?? "");
   const [compareVersionId, setCompareVersionId] = useState(versions[1]?.id ?? versions[0]?.id ?? "");
+  const [isPreviewOpen, setIsPreviewOpen] = useState(false);
 
   const baseVersion = useMemo(
     () => versions.find((version) => version.id === baseVersionId) ?? versions[0] ?? null,
@@ -177,6 +178,13 @@ export function VersionCompare({ projectName, versions }: VersionCompareProps) {
                       </div>
                     </div>
                   </div>
+                  <button
+                    type="button"
+                    className="mt-3 rounded-full border border-emerald-700/60 px-3 py-1.5 text-xs text-emerald-100 transition hover:border-emerald-500"
+                    onClick={() => setIsPreviewOpen(true)}
+                  >
+                    放大查看基准结果图
+                  </button>
                 </div>
               ))
             )}
@@ -209,6 +217,13 @@ export function VersionCompare({ projectName, versions }: VersionCompareProps) {
                       </div>
                     </div>
                   </div>
+                  <button
+                    type="button"
+                    className="mt-3 rounded-full border border-sky-700/60 px-3 py-1.5 text-xs text-sky-100 transition hover:border-sky-500"
+                    onClick={() => setIsPreviewOpen(true)}
+                  >
+                    放大查看对比结果图
+                  </button>
                 </div>
               ))
             )}
@@ -262,6 +277,77 @@ export function VersionCompare({ projectName, versions }: VersionCompareProps) {
           </div>
         </article>
       </div>
+
+      {isPreviewOpen ? (
+        <div
+          className="fixed inset-0 z-50 flex items-center justify-center bg-stone-950/80 px-4 py-8 backdrop-blur-sm"
+          role="dialog"
+          aria-modal="true"
+          aria-label="结果图并排预览"
+        >
+          <div className="max-h-full w-full max-w-6xl overflow-auto rounded-[2rem] border border-stone-700 bg-stone-950 p-6 shadow-2xl">
+            <div className="flex items-start justify-between gap-4">
+              <div>
+                <p className="text-xs uppercase tracking-[0.24em] text-stone-500">{projectName}</p>
+                <h3 className="mt-2 text-xl font-medium text-stone-100">结果图并排预览</h3>
+              </div>
+              <button
+                type="button"
+                className="rounded-full border border-stone-700 px-4 py-2 text-sm text-stone-100 transition hover:border-stone-500"
+                onClick={() => setIsPreviewOpen(false)}
+              >
+                关闭结果图预览
+              </button>
+            </div>
+
+            <div className="mt-6 grid gap-4 lg:grid-cols-2">
+              <article className="rounded-3xl border border-emerald-700/40 bg-emerald-950/20 p-5">
+                <p className="text-sm font-medium text-emerald-200">左侧：基准版本</p>
+                <p className="mt-2 text-xs text-emerald-100/80">V{baseVersion.versionNumber}</p>
+                {getVersionResults(baseVersion).map((result) => (
+                  <div key={`preview-base-${result.id}`} className="mt-4">
+                    <div
+                      className={`aspect-[4/3] rounded-3xl border border-emerald-700/30 bg-gradient-to-br ${previewAccent(
+                        result.imageUrl
+                      )} p-5`}
+                    >
+                      <div className="flex h-full flex-col justify-between rounded-2xl border border-white/10 bg-stone-950/50 p-5 backdrop-blur-sm">
+                        <p className="text-xs uppercase tracking-[0.24em] text-emerald-100">{result.label ?? "结果预览"}</p>
+                        <div className="space-y-2">
+                          <p className="text-base font-medium text-stone-100">Interior render preview</p>
+                          <p className="text-sm text-stone-300">{result.imageUrl}</p>
+                        </div>
+                      </div>
+                    </div>
+                  </div>
+                ))}
+              </article>
+
+              <article className="rounded-3xl border border-sky-700/40 bg-sky-950/20 p-5">
+                <p className="text-sm font-medium text-sky-200">右侧：对比版本</p>
+                <p className="mt-2 text-xs text-sky-100/80">V{compareVersion.versionNumber}</p>
+                {getVersionResults(compareVersion).map((result) => (
+                  <div key={`preview-compare-${result.id}`} className="mt-4">
+                    <div
+                      className={`aspect-[4/3] rounded-3xl border border-sky-700/30 bg-gradient-to-br ${previewAccent(
+                        result.imageUrl
+                      )} p-5`}
+                    >
+                      <div className="flex h-full flex-col justify-between rounded-2xl border border-white/10 bg-stone-950/50 p-5 backdrop-blur-sm">
+                        <p className="text-xs uppercase tracking-[0.24em] text-sky-100">{result.label ?? "结果预览"}</p>
+                        <div className="space-y-2">
+                          <p className="text-base font-medium text-stone-100">Interior render preview</p>
+                          <p className="text-sm text-stone-300">{result.imageUrl}</p>
+                        </div>
+                      </div>
+                    </div>
+                  </div>
+                ))}
+              </article>
+            </div>
+          </div>
+        </div>
+      ) : null}
     </section>
   );
 }

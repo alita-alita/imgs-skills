@@ -1,12 +1,16 @@
-import { render, screen, waitFor } from "@testing-library/react";
+import { cleanup, render, screen, waitFor } from "@testing-library/react";
 import userEvent from "@testing-library/user-event";
-import { beforeEach, describe, expect, it, vi } from "vitest";
+import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 
 import { ProjectWorkbench } from "./project-workbench";
 
 describe("ProjectWorkbench", () => {
   beforeEach(() => {
     vi.restoreAllMocks();
+  });
+
+  afterEach(() => {
+    cleanup();
   });
 
   it("saves the current draft and prepends a new version", async () => {
@@ -175,5 +179,76 @@ describe("ProjectWorkbench", () => {
     });
 
     expect(screen.getByDisplayValue("https://cdn.example.com/render-bedroom-v2.jpg")).toBeTruthy();
+  });
+
+  it("uploads a local image and uses it as the preview image url", async () => {
+    class MockFileReader {
+      result: string | ArrayBuffer | null = null;
+      onload: null | (() => void) = null;
+
+      readAsDataURL(file: Blob) {
+        this.result = `data:${file.type};base64,uploaded-preview`;
+        this.onload?.();
+      }
+    }
+
+    vi.stubGlobal("FileReader", MockFileReader as unknown as typeof FileReader);
+
+    const fetchMock = vi.fn().mockResolvedValue({
+      ok: true,
+      json: async () => ({
+        id: "result_2",
+        imageUrl: "data:image/png;base64,uploaded-preview",
+        label: "结果预览"
+      })
+    });
+
+    vi.stubGlobal("fetch", fetchMock);
+
+    render(
+      <ProjectWorkbench
+        project={{
+          id: "proj_1",
+          name: "project_456",
+          industry: "interior",
+          spaceType: "bedroom",
+          promptVersions: [
+            {
+              id: "version_2",
+              versionNumber: 2,
+              rawPrompt: "refined warm bedroom",
+              structuredPrompt: "{\"spaceType\":\"bedroom\",\"style\":\"warm-natural\"}",
+              createdAt: new Date("2026-04-29T00:12:10.953Z"),
+              generatedResults: [
+                {
+                  id: "result_2",
+                  imageUrl: "/generated/interior/proj_1/version-2.jpg",
+                  label: "结果预览"
+                }
+              ]
+            }
+          ],
+          referenceImages: [],
+          templates: []
+        }}
+      />
+    );
+
+    const uploadInput = screen.getByLabelText("上传版本 V2 结果图");
+    const file = new File(["preview"], "preview.png", { type: "image/png" });
+
+    await userEvent.upload(uploadInput, file);
+    await userEvent.click(screen.getByRole("button", { name: "更新版本 V2 结果图" }));
+
+    await waitFor(() => {
+      expect(fetchMock).toHaveBeenCalledWith(
+        "/api/projects/proj_1/versions",
+        expect.objectContaining({
+          method: "PATCH"
+        })
+      );
+    });
+
+    expect(screen.getByDisplayValue("data:image/png;base64,uploaded-preview")).toBeTruthy();
   });
 });

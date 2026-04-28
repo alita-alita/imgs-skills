@@ -216,6 +216,27 @@ export function ProjectWorkbench({ project }: ProjectWorkbenchProps) {
     }
   }
 
+  async function handleUploadResultPreview(resultId: string, file: File | null) {
+    if (file == null) {
+      return;
+    }
+
+    const fileReader = new FileReader();
+
+    fileReader.onload = () => {
+      if (typeof fileReader.result !== "string") {
+        return;
+      }
+
+      setResultDrafts((currentDrafts) => ({
+        ...currentDrafts,
+        [resultId]: fileReader.result as string
+      }));
+    };
+
+    fileReader.readAsDataURL(file);
+  }
+
   return (
     <section className="grid gap-6 lg:grid-cols-[1.1fr_1.2fr_1fr]">
       <div className="rounded-3xl border border-stone-800 bg-stone-900/70 p-5">
@@ -309,6 +330,16 @@ export function ProjectWorkbench({ project }: ProjectWorkbenchProps) {
                         }
                       />
                     </label>
+                    <div className="mt-3 flex flex-col gap-2 text-sm text-stone-300">
+                      <span>上传版本 V{version.versionNumber} 结果图</span>
+                      <input
+                        type="file"
+                        accept="image/*"
+                        aria-label={`上传版本 V${version.versionNumber} 结果图`}
+                        className="rounded-2xl border border-dashed border-stone-700 bg-stone-950 px-3 py-2 text-stone-100 file:mr-3 file:rounded-full file:border-0 file:bg-stone-100 file:px-3 file:py-1.5 file:text-sm file:font-medium file:text-stone-900"
+                        onChange={(event) => handleUploadResultPreview(result.id, event.target.files?.[0] ?? null)}
+                      />
+                    </div>
                     <button
                       type="button"
                       className="mt-3 rounded-full border border-stone-700 px-4 py-2 text-sm text-stone-100 transition hover:border-stone-500 disabled:cursor-not-allowed disabled:opacity-60"

@@ -146,4 +146,38 @@ describe("VersionCompare", () => {
     expect(screen.getByText("基准结果图")).toBeTruthy();
     expect(screen.getByText("对比结果图")).toBeTruthy();
   });
+
+  it("opens an enlarged side-by-side result preview", async () => {
+    render(
+      <VersionCompare
+        projectName="万科样板间提案"
+        versions={[
+          {
+            id: "version_3",
+            versionNumber: 3,
+            rawPrompt: "living room, modern minimal, oak, stone, soft daylight",
+            createdAt: new Date("2026-04-29T12:00:00.000Z"),
+            generatedResults: [{ id: "result_3", imageUrl: "/samples/generated-v3.jpg", label: "结果预览" }]
+          },
+          {
+            id: "version_2",
+            versionNumber: 2,
+            rawPrompt: "living room, warm natural, oak, linen, morning light",
+            createdAt: new Date("2026-04-29T11:00:00.000Z"),
+            generatedResults: [{ id: "result_2", imageUrl: "/samples/generated-v2.jpg", label: "结果预览" }]
+          }
+        ]}
+      />
+    );
+
+    await userEvent.click(screen.getByRole("button", { name: "放大查看基准结果图" }));
+
+    expect(screen.getByRole("dialog", { name: "结果图并排预览" })).toBeTruthy();
+    expect(screen.getByText("左侧：基准版本")).toBeTruthy();
+    expect(screen.getByText("右侧：对比版本")).toBeTruthy();
+
+    await userEvent.click(screen.getByRole("button", { name: "关闭结果图预览" }));
+
+    expect(screen.queryByRole("dialog", { name: "结果图并排预览" })).toBeNull();
+  });
 });
