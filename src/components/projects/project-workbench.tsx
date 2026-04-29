@@ -16,6 +16,7 @@ import { rewritePrompt } from "@/lib/prompt-engine/rewrite-prompt";
 import { PromptEditor } from "@/components/editor/prompt-editor";
 import { VersionCompare } from "@/components/history/version-compare";
 import { ReferenceImageUploader } from "@/components/assets/reference-image-uploader";
+import { ResultImage } from "@/components/results/result-image";
 
 interface ProjectWorkbenchProps {
   project: {
@@ -98,6 +99,10 @@ export function ProjectWorkbench({ project, selectedTemplate = null }: ProjectWo
     project.promptVersions.find((version) => version.isPreferred)?.id ?? null
   );
   const latestVersion = versions[0] ?? null;
+  const preferredVersion =
+    versions.find((version) => version.id === preferredVersionId) ??
+    versions.find((version) => version.isPreferred) ??
+    latestVersion;
   const starterTips = [
     `先放一张你喜欢的${getInteriorSpaceTypeLabel(project.spaceType)}参考图`,
     `优先改“${getInteriorStyleLabel(structuredPrompt.style)} / ${getInteriorLightingLabel(structuredPrompt.lighting)} / ${getInteriorCameraAngleLabel(structuredPrompt.cameraAngle)}”`,
@@ -314,7 +319,7 @@ export function ProjectWorkbench({ project, selectedTemplate = null }: ProjectWo
               {[
                 ["01", "放参考图", "先上传或粘贴链接，系统会给你一个能继续改的草稿。"],
                 ["02", "调风格与材质", "重点只看空间、风格、光线、材质，不必每项都改。"],
-                ["03", "保存版本", "满意就存版本，再选一个首选方案或转成模板。"]
+                ["03", "保存版本", "满意就存版本，再选一个最终方案或转成模板。"]
               ].map(([step, title, description]) => (
                 <article key={step} className="rounded-3xl border border-white/10 bg-white/5 p-4">
                   <p className="text-xs uppercase tracking-[0.24em] text-stone-500">{step}</p>
@@ -395,7 +400,7 @@ export function ProjectWorkbench({ project, selectedTemplate = null }: ProjectWo
         <div className="rounded-[2rem] border border-white/10 bg-[rgba(31,26,22,0.82)] p-5 shadow-[0_20px_50px_rgba(0,0,0,0.18)]">
           <p className="text-xs uppercase tracking-[0.24em] text-stone-500">Step 3</p>
           <h2 className="mt-3 text-2xl font-medium text-stone-100">最后保存版本</h2>
-          <p className="mt-2 text-sm leading-7 text-stone-400">先把结果存下来，再选首选方案；确定好后再沉淀成模板。</p>
+          <p className="mt-2 text-sm leading-7 text-stone-400">先把结果存下来，再选最终方案；确定好后再沉淀成模板。</p>
           <div className="mt-5 flex flex-wrap gap-3">
             <button
               type="button"
@@ -418,6 +423,20 @@ export function ProjectWorkbench({ project, selectedTemplate = null }: ProjectWo
             <p className="text-xs uppercase tracking-[0.24em] text-emerald-200">当前草稿</p>
             <p className="mt-3 text-sm leading-7 text-stone-200">{rawPrompt}</p>
           </div>
+          <div className="mt-4 rounded-3xl border border-amber-700/30 bg-amber-950/15 p-4">
+            <div className="flex items-center justify-between gap-3">
+              <div>
+                <p className="text-xs uppercase tracking-[0.24em] text-amber-200">最终提示词</p>
+                <p className="mt-2 text-sm leading-7 text-stone-300">
+                  你设成“最终方案”的那一版，会被当成当前项目的最终交付 Prompt。
+                </p>
+              </div>
+              <span className="rounded-full border border-amber-600/40 bg-amber-500/10 px-3 py-1 text-xs text-amber-100">
+                {preferredVersion ? `V${preferredVersion.versionNumber}` : "未设置"}
+              </span>
+            </div>
+            <p className="mt-4 text-sm leading-7 text-stone-100">{preferredVersion?.rawPrompt ?? rawPrompt}</p>
+          </div>
           {latestVersion ? (
             <div className="mt-4 rounded-3xl border border-white/10 bg-white/5 p-4">
               <p className="text-sm font-medium text-stone-100">最近一次保存</p>
@@ -433,12 +452,12 @@ export function ProjectWorkbench({ project, selectedTemplate = null }: ProjectWo
           <div>
             <p className="text-xs uppercase tracking-[0.24em] text-stone-500">已保存版本</p>
             <h2 className="mt-2 text-2xl font-medium text-stone-100">把每次修改都沉淀下来</h2>
-            <p className="mt-2 text-sm leading-7 text-stone-400">当你觉得某一版更接近想要的感觉，就把它设成首选方案。</p>
+            <p className="mt-2 text-sm leading-7 text-stone-400">当你觉得某一版更接近想要的感觉，就把它设成最终方案。</p>
           </div>
           <div className="flex flex-wrap gap-2">
             <span className="rounded-full border border-white/10 bg-white/5 px-3 py-1 text-xs text-stone-300">版本数 {versions.length}</span>
             <span className="rounded-full border border-white/10 bg-white/5 px-3 py-1 text-xs text-stone-300">
-              首选方案 {preferredVersionId ? "已设置" : "待选择"}
+              最终方案 {preferredVersionId ? "已设置" : "待选择"}
             </span>
           </div>
         </div>
@@ -453,7 +472,7 @@ export function ProjectWorkbench({ project, selectedTemplate = null }: ProjectWo
                   <div className="flex items-center gap-2">
                     <p className="text-base font-medium text-stone-100">版本 V{version.versionNumber}</p>
                     {version.isPreferred ? (
-                      <span className="rounded-full bg-amber-100 px-2.5 py-1 text-xs font-medium text-amber-900">首选方案</span>
+                      <span className="rounded-full bg-amber-100 px-2.5 py-1 text-xs font-medium text-amber-900">最终方案</span>
                     ) : null}
                   </div>
                   <button
@@ -461,56 +480,62 @@ export function ProjectWorkbench({ project, selectedTemplate = null }: ProjectWo
                     className="rounded-full border border-amber-700/50 px-3 py-2 text-xs text-amber-100 transition hover:border-amber-500"
                     onClick={() => handleSetPreferredVersion(version.id)}
                   >
-                    {preferredVersionId === version.id ? "当前首选方案" : "设为首选方案"}
+                    {preferredVersionId === version.id ? "当前最终方案" : "设为最终方案"}
                   </button>
                 </div>
-                <p className="mt-3 text-sm leading-7 text-stone-300">{version.rawPrompt}</p>
+                <div className="mt-4 rounded-2xl border border-white/10 bg-white/5 p-4">
+                  <p className="text-xs uppercase tracking-[0.24em] text-stone-500">版本 Prompt</p>
+                  <p className="mt-3 text-sm leading-7 text-stone-200">{version.rawPrompt}</p>
+                </div>
                 {version.generatedResults.map((result) => (
                   <div key={result.id} className="mt-4 rounded-3xl border border-white/10 bg-white/5 p-4">
                     <div className="grid gap-4 lg:grid-cols-[0.8fr_1.2fr]">
-                      <div className={`rounded-3xl border border-white/10 bg-gradient-to-br ${version.isPreferred ? "from-amber-500/25 via-orange-500/10 to-stone-950" : "from-sky-500/20 via-cyan-500/10 to-stone-950"} p-4`}>
-                        <div className="flex aspect-[4/3] items-end rounded-[1.5rem] border border-white/10 bg-black/25 p-4">
-                          <div>
-                            <p className="text-xs uppercase tracking-[0.24em] text-stone-300">{result.label ?? "结果预览"}</p>
-                            <p className="mt-2 text-lg font-medium text-stone-100">版本结果图</p>
-                          </div>
-                        </div>
+                      <div className="space-y-3">
+                        <p className="text-xs uppercase tracking-[0.24em] text-stone-400">{result.label ?? "结果预览"}</p>
+                        <ResultImage
+                          src={resultDrafts[result.id] ?? result.imageUrl}
+                          alt={`版本 V${version.versionNumber} 结果图`}
+                          caption={`版本 V${version.versionNumber} 结果图`}
+                        />
                       </div>
 
                       <div className="space-y-4">
-                    <label className="flex flex-col gap-2 text-sm text-stone-300">
-                      版本 V{version.versionNumber} 结果图 URL
-                      <input
-                        className="rounded-2xl border border-stone-700 bg-stone-950 px-3 py-3 text-stone-100"
-                        value={resultDrafts[result.id] ?? result.imageUrl}
-                        onChange={(event) =>
-                          setResultDrafts((currentDrafts) => ({
-                            ...currentDrafts,
-                            [result.id]: event.target.value
-                          }))
-                        }
-                      />
-                    </label>
-                    <div className="mt-3 flex flex-col gap-2 text-sm text-stone-300">
-                      <span>上传版本 V{version.versionNumber} 结果图</span>
-                      <input
-                        type="file"
-                        accept="image/*"
-                        aria-label={`上传版本 V${version.versionNumber} 结果图`}
-                        className="rounded-2xl border border-dashed border-stone-700 bg-stone-950 px-3 py-3 text-stone-100 file:mr-3 file:rounded-full file:border-0 file:bg-stone-100 file:px-3 file:py-1.5 file:text-sm file:font-medium file:text-stone-900"
-                        onChange={(event) => handleUploadResultPreview(result.id, event.target.files?.[0] ?? null)}
-                      />
-                    </div>
-                    <button
-                      type="button"
-                      className="rounded-full border border-white/10 bg-white/5 px-4 py-3 text-sm text-stone-100 transition hover:border-white/20 hover:bg-white/10 disabled:cursor-not-allowed disabled:opacity-60"
-                      onClick={() => handleUpdateResultPreview(version.id, result.id)}
-                      disabled={savingResultId === result.id}
-                    >
-                      {savingResultId === result.id
-                        ? `更新版本 V${version.versionNumber} 中...`
-                        : `更新版本 V${version.versionNumber} 结果图`}
-                    </button>
+                        <label className="flex flex-col gap-2 text-sm text-stone-300">
+                          版本 V{version.versionNumber} 结果图 URL
+                          <input
+                            className="rounded-2xl border border-stone-700 bg-stone-950 px-3 py-3 text-stone-100"
+                            value={resultDrafts[result.id] ?? result.imageUrl}
+                            onChange={(event) =>
+                              setResultDrafts((currentDrafts) => ({
+                                ...currentDrafts,
+                                [result.id]: event.target.value
+                              }))
+                            }
+                          />
+                        </label>
+                        <p className="text-xs leading-6 text-stone-500">
+                          可以直接填真实图片 URL，或者上传本地图片。左边的结果图会立即按你当前填写的内容显示。
+                        </p>
+                        <div className="mt-3 flex flex-col gap-2 text-sm text-stone-300">
+                          <span>上传版本 V{version.versionNumber} 结果图</span>
+                          <input
+                            type="file"
+                            accept="image/*"
+                            aria-label={`上传版本 V${version.versionNumber} 结果图`}
+                            className="rounded-2xl border border-dashed border-stone-700 bg-stone-950 px-3 py-3 text-stone-100 file:mr-3 file:rounded-full file:border-0 file:bg-stone-100 file:px-3 file:py-1.5 file:text-sm file:font-medium file:text-stone-900"
+                            onChange={(event) => handleUploadResultPreview(result.id, event.target.files?.[0] ?? null)}
+                          />
+                        </div>
+                        <button
+                          type="button"
+                          className="rounded-full border border-white/10 bg-white/5 px-4 py-3 text-sm text-stone-100 transition hover:border-white/20 hover:bg-white/10 disabled:cursor-not-allowed disabled:opacity-60"
+                          onClick={() => handleUpdateResultPreview(version.id, result.id)}
+                          disabled={savingResultId === result.id}
+                        >
+                          {savingResultId === result.id
+                            ? `更新版本 V${version.versionNumber} 中...`
+                            : `更新版本 V${version.versionNumber} 结果图`}
+                        </button>
                       </div>
                     </div>
                   </div>

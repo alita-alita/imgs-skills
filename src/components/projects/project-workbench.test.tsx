@@ -179,6 +179,7 @@ describe("ProjectWorkbench", () => {
     });
 
     expect(screen.getByDisplayValue("https://cdn.example.com/render-bedroom-v2.jpg")).toBeTruthy();
+    expect(screen.getByRole("img", { name: "版本 V2 结果图" })).toBeTruthy();
   });
 
   it("uploads a local image and uses it as the preview image url", async () => {
@@ -250,6 +251,7 @@ describe("ProjectWorkbench", () => {
     });
 
     expect(screen.getByDisplayValue("data:image/png;base64,uploaded-preview")).toBeTruthy();
+    expect(screen.getByRole("img", { name: "版本 V2 结果图" })).toBeTruthy();
   });
 
   it("marks a version as the preferred solution", async () => {
@@ -289,7 +291,7 @@ describe("ProjectWorkbench", () => {
       />
     );
 
-    await userEvent.click(screen.getByRole("button", { name: "设为首选方案" }));
+    await userEvent.click(screen.getByRole("button", { name: "设为最终方案" }));
 
     await waitFor(() => {
       expect(fetchMock).toHaveBeenCalledWith(
@@ -300,8 +302,8 @@ describe("ProjectWorkbench", () => {
       );
     });
 
-    expect(screen.getByText("首选方案")).toBeTruthy();
-    expect(screen.getByRole("button", { name: "当前首选方案" })).toBeTruthy();
+    expect(screen.getByText("最终提示词")).toBeTruthy();
+    expect(screen.getByRole("button", { name: "当前最终方案" })).toBeTruthy();
   });
 
   it("initializes the draft from a reused template", () => {

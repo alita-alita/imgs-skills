@@ -140,7 +140,8 @@ describe("VersionCompare", () => {
       />
     );
 
-    expect(screen.getAllByText("结果预览").length).toBeGreaterThanOrEqual(2);
+    expect(screen.getByRole("img", { name: "基准版本 V3 结果图" })).toBeTruthy();
+    expect(screen.getByRole("img", { name: "对比版本 V2 结果图" })).toBeTruthy();
     expect(screen.getByText("/samples/generated-v3.jpg")).toBeTruthy();
     expect(screen.getByText("/samples/generated-v2.jpg")).toBeTruthy();
     expect(screen.getByText("基准结果图")).toBeTruthy();
@@ -175,6 +176,8 @@ describe("VersionCompare", () => {
     expect(screen.getByRole("dialog", { name: "结果图并排预览" })).toBeTruthy();
     expect(screen.getByText("左侧：基准版本")).toBeTruthy();
     expect(screen.getByText("右侧：对比版本")).toBeTruthy();
+    expect(screen.getByRole("img", { name: "基准版本 V3 放大结果图" })).toBeTruthy();
+    expect(screen.getByRole("img", { name: "对比版本 V2 放大结果图" })).toBeTruthy();
 
     await userEvent.click(screen.getByRole("button", { name: "关闭结果图预览" }));
 
@@ -206,6 +209,6 @@ describe("VersionCompare", () => {
       />
     );
 
-    expect(screen.getByText("首选方案")).toBeTruthy();
+    expect(screen.getByText("最终方案")).toBeTruthy();
   });
 });
