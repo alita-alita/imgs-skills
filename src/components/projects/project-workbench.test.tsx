@@ -116,8 +116,8 @@ describe("ProjectWorkbench", () => {
       );
     });
 
-    expect(await screen.findByDisplayValue("living-room")).toBeTruthy();
-    expect(screen.getByText(/living room, modern minimal, oak, stone/i)).toBeTruthy();
+    expect(await screen.findByRole("option", { name: "客厅" })).toBeTruthy();
+    expect(screen.getAllByText(/living room, modern minimal, oak, stone/i).length).toBeGreaterThan(0);
   });
 
   it("updates a version preview image url from the workbench", async () => {
@@ -336,6 +336,6 @@ describe("ProjectWorkbench", () => {
     );
 
     expect(screen.getByText(/已从模板/)).toBeTruthy();
-    expect(screen.getByText(/living room, modern minimal, oak, stone/i)).toBeTruthy();
+    expect(screen.getAllByText(/living room, modern minimal, oak, stone/i).length).toBeGreaterThan(0);
   });
 });

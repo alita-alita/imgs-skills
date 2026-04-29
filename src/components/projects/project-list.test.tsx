@@ -28,7 +28,7 @@ describe("ProjectList", () => {
     );
 
     expect(screen.getByText("万科样板间提案")).toBeTruthy();
-    expect(screen.getByText("living-room")).toBeTruthy();
+    expect(screen.getByText("客厅")).toBeTruthy();
     expect(screen.getByRole("link", { name: "打开项目" })).toBeTruthy();
   });
 });
