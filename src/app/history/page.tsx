@@ -62,6 +62,7 @@ export default async function HistoryPage() {
                   id: version.id,
                   versionNumber: version.versionNumber,
                   rawPrompt: version.rawPrompt,
+                  structuredPrompt: version.structuredPrompt,
                   isPreferred: version.isPreferred,
                   createdAt: version.createdAt,
                   generatedResults: version.generatedResults

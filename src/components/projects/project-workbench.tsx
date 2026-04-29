@@ -11,11 +11,17 @@ import {
   getInteriorStyleLabel
 } from "@/features/interior/labels";
 import { interiorPromptSchema, type InteriorPrompt } from "@/features/interior/schema";
-import { rewritePrompt, summarizeInteriorPrompt } from "@/lib/prompt-engine/rewrite-prompt";
+import {
+  rewritePrompt,
+  rewritePromptZh,
+  summarizeInteriorPrompt,
+  summarizeInteriorPromptZh
+} from "@/lib/prompt-engine/rewrite-prompt";
 
 import { PromptEditor } from "@/components/editor/prompt-editor";
 import { VersionCompare } from "@/components/history/version-compare";
 import { ReferenceImageUploader } from "@/components/assets/reference-image-uploader";
+import { BilingualPromptBlock } from "@/components/prompt/bilingual-prompt-block";
 import { ResultImage } from "@/components/results/result-image";
 
 interface ProjectWorkbenchProps {
@@ -57,6 +63,10 @@ interface ProjectWorkbenchProps {
 }
 
 export function ProjectWorkbench({ project, selectedTemplate = null }: ProjectWorkbenchProps) {
+  function readStructuredPrompt(structuredPromptText: string) {
+    return interiorPromptSchema.parse(JSON.parse(structuredPromptText) as unknown);
+  }
+
   const [versions, setVersions] = useState(project.promptVersions);
   const [resultDrafts, setResultDrafts] = useState<Record<string, string>>(() =>
     Object.fromEntries(
@@ -347,7 +357,8 @@ export function ProjectWorkbench({ project, selectedTemplate = null }: ProjectWo
             <article className="rounded-3xl border border-emerald-700/30 bg-emerald-950/20 p-4 sm:col-span-2 lg:col-span-1">
               <p className="text-xs uppercase tracking-[0.24em] text-emerald-200">当前草稿摘要</p>
               <p className="mt-2 text-xs leading-6 text-stone-400">这里只看方向摘要，不是最终可直接拿去生图的完整 Prompt。</p>
-              <p className="mt-3 text-sm leading-7 text-stone-200">{summarizeInteriorPrompt(structuredPrompt)}</p>
+              <p className="mt-3 text-sm leading-7 text-stone-200">{summarizeInteriorPromptZh(structuredPrompt)}</p>
+              <p className="mt-2 text-xs leading-6 text-stone-500">{summarizeInteriorPrompt(structuredPrompt)}</p>
             </article>
           </aside>
         </div>
@@ -423,8 +434,15 @@ export function ProjectWorkbench({ project, selectedTemplate = null }: ProjectWo
           </div>
           <div className="mt-5 rounded-3xl border border-emerald-700/30 bg-emerald-950/20 p-4">
             <p className="text-xs uppercase tracking-[0.24em] text-emerald-200">当前完整 Prompt 草稿</p>
-            <p className="mt-2 text-xs leading-6 text-stone-400">这条是会随结构化字段变化的完整英文 Prompt 草稿，可以直接继续精修后用于生成。</p>
-            <p className="mt-3 text-sm leading-7 text-stone-200">{rawPrompt}</p>
+            <p className="mt-2 text-xs leading-6 text-stone-400">这里同时给出中文和英文两套完整 Prompt。英文版适合直接投喂模型，中文版适合校对创作意图。</p>
+            <div className="mt-4">
+              <BilingualPromptBlock
+                zhPrompt={rewritePromptZh(structuredPrompt)}
+                enPrompt={rawPrompt}
+                zhLabel="当前中文 Prompt"
+                enLabel="Current English Prompt"
+              />
+            </div>
           </div>
           <div className="mt-4 rounded-3xl border border-amber-700/30 bg-amber-950/15 p-4">
             <div className="flex items-center justify-between gap-3">
@@ -438,7 +456,18 @@ export function ProjectWorkbench({ project, selectedTemplate = null }: ProjectWo
                 {preferredVersion ? `V${preferredVersion.versionNumber}` : "未设置"}
               </span>
             </div>
-            <p className="mt-4 text-sm leading-7 text-stone-100">{preferredVersion?.rawPrompt ?? rawPrompt}</p>
+            <div className="mt-4">
+              <BilingualPromptBlock
+                zhPrompt={
+                  preferredVersion
+                    ? rewritePromptZh(readStructuredPrompt(preferredVersion.structuredPrompt))
+                    : rewritePromptZh(structuredPrompt)
+                }
+                enPrompt={preferredVersion?.rawPrompt ?? rawPrompt}
+                zhLabel="最终中文 Prompt"
+                enLabel="Final English Prompt"
+              />
+            </div>
           </div>
           {latestVersion ? (
             <div className="mt-4 rounded-3xl border border-white/10 bg-white/5 p-4">
@@ -488,7 +517,14 @@ export function ProjectWorkbench({ project, selectedTemplate = null }: ProjectWo
                 </div>
                 <div className="mt-4 rounded-2xl border border-white/10 bg-white/5 p-4">
                   <p className="text-xs uppercase tracking-[0.24em] text-stone-500">版本完整 Prompt</p>
-                  <p className="mt-3 text-sm leading-7 text-stone-200">{version.rawPrompt}</p>
+                  <div className="mt-4">
+                    <BilingualPromptBlock
+                      zhPrompt={rewritePromptZh(readStructuredPrompt(version.structuredPrompt))}
+                      enPrompt={version.rawPrompt}
+                      zhLabel="中文版本 Prompt"
+                      enLabel="English Version Prompt"
+                    />
+                  </div>
                 </div>
                 {version.generatedResults.map((result) => (
                   <div key={result.id} className="mt-4 rounded-3xl border border-white/10 bg-white/5 p-4">

@@ -118,6 +118,7 @@ describe("ProjectWorkbench", () => {
 
     expect(await screen.findByRole("option", { name: "客厅" })).toBeTruthy();
     expect(screen.getAllByText(/living room, modern minimal, oak, stone/i).length).toBeGreaterThan(0);
+    expect(screen.getByText("当前中文 Prompt")).toBeTruthy();
   });
 
   it("updates a version preview image url from the workbench", async () => {
@@ -303,6 +304,7 @@ describe("ProjectWorkbench", () => {
     });
 
     expect(screen.getByText("最终提示词")).toBeTruthy();
+    expect(screen.getByText("最终中文 Prompt")).toBeTruthy();
     expect(screen.getByRole("button", { name: "当前最终方案" })).toBeTruthy();
   });
 

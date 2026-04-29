@@ -2,6 +2,10 @@
 
 import { useMemo, useState } from "react";
 
+import { interiorPromptSchema } from "@/features/interior/schema";
+import { rewritePromptZh } from "@/lib/prompt-engine/rewrite-prompt";
+
+import { BilingualPromptBlock } from "@/components/prompt/bilingual-prompt-block";
 import { ResultImage } from "@/components/results/result-image";
 
 interface VersionCompareProps {
@@ -10,6 +14,7 @@ interface VersionCompareProps {
     id: string;
     versionNumber: number;
     rawPrompt: string;
+    structuredPrompt?: string;
     isPreferred?: boolean;
     createdAt: Date;
     generatedResults: Array<{
@@ -46,6 +51,18 @@ function compactPreviewLabel(label: string | null) {
 }
 
 export function VersionCompare({ projectName, versions }: VersionCompareProps) {
+  function getZhPrompt(structuredPromptText: string | undefined, fallback: string) {
+    if (structuredPromptText == null) {
+      return fallback;
+    }
+
+    try {
+      return rewritePromptZh(interiorPromptSchema.parse(JSON.parse(structuredPromptText) as unknown));
+    } catch {
+      return fallback;
+    }
+  }
+
   const [baseVersionId, setBaseVersionId] = useState(versions[0]?.id ?? "");
   const [compareVersionId, setCompareVersionId] = useState(versions[1]?.id ?? versions[0]?.id ?? "");
   const [isPreviewOpen, setIsPreviewOpen] = useState(false);
@@ -159,7 +176,14 @@ export function VersionCompare({ projectName, versions }: VersionCompareProps) {
           </p>
           <div className="mt-4 rounded-2xl border border-white/10 bg-white/5 p-4">
             <p className="text-xs uppercase tracking-[0.24em] text-emerald-200">基准完整 Prompt</p>
-            <p className="mt-3 text-base leading-8 text-stone-100">{baseVersion.rawPrompt}</p>
+            <div className="mt-4">
+              <BilingualPromptBlock
+                zhPrompt={getZhPrompt(baseVersion.structuredPrompt, baseVersion.rawPrompt)}
+                enPrompt={baseVersion.rawPrompt}
+                zhLabel="基准中文 Prompt"
+                enLabel="Base English Prompt"
+              />
+            </div>
           </div>
           <div className="mt-4 flex flex-col gap-2">
             {getVersionResults(baseVersion).length === 0 ? (
@@ -209,7 +233,14 @@ export function VersionCompare({ projectName, versions }: VersionCompareProps) {
           </p>
           <div className="mt-4 rounded-2xl border border-white/10 bg-white/5 p-4">
             <p className="text-xs uppercase tracking-[0.24em] text-sky-200">对比完整 Prompt</p>
-            <p className="mt-3 text-base leading-8 text-stone-100">{compareVersion.rawPrompt}</p>
+            <div className="mt-4">
+              <BilingualPromptBlock
+                zhPrompt={getZhPrompt(compareVersion.structuredPrompt, compareVersion.rawPrompt)}
+                enPrompt={compareVersion.rawPrompt}
+                zhLabel="对比中文 Prompt"
+                enLabel="Compare English Prompt"
+              />
+            </div>
           </div>
           <div className="mt-4 flex flex-col gap-2">
             {getVersionResults(compareVersion).length === 0 ? (

@@ -1,6 +1,6 @@
 import { describe, expect, it } from "vitest";
 
-import { rewritePrompt, summarizeInteriorPrompt } from "./rewrite-prompt";
+import { rewritePrompt, rewritePromptZh, summarizeInteriorPrompt, summarizeInteriorPromptZh } from "./rewrite-prompt";
 
 describe("rewritePrompt", () => {
   it("builds a complete interior generation prompt", () => {
@@ -36,5 +36,23 @@ describe("rewritePrompt", () => {
     });
 
     expect(summary).toBe("bedroom, warm natural, wood, plaster, golden ambient");
+  });
+
+  it("builds a chinese prompt and summary", () => {
+    const prompt = {
+      spaceType: "living-room" as const,
+      style: "modern-minimal" as const,
+      materials: ["oak", "stone", "linen"],
+      colorPalette: ["warm white", "stone gray"],
+      lighting: "soft daylight" as const,
+      cameraAngle: "wide angle" as const,
+      decorElements: ["sofa", "floor lamp", "coffee table"],
+      outputPurpose: "concept render",
+      negativePrompt: "low quality, cluttered"
+    };
+
+    expect(rewritePromptZh(prompt)).toContain("现代极简客厅室内设计");
+    expect(rewritePromptZh(prompt)).toContain("主要材质包含橡木、石材、亚麻");
+    expect(summarizeInteriorPromptZh(prompt)).toBe("客厅，现代极简，橡木，石材，亚麻，柔和日光");
   });
 });

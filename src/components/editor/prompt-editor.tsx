@@ -3,7 +3,7 @@
 import { useState } from "react";
 
 import type { InteriorPrompt } from "@/features/interior/schema";
-import { rewritePrompt } from "@/lib/prompt-engine/rewrite-prompt";
+import { rewritePrompt, rewritePromptZh } from "@/lib/prompt-engine/rewrite-prompt";
 
 import { RawPromptPanel } from "./raw-prompt-panel";
 import { StructuredPromptForm } from "./structured-prompt-form";
@@ -53,7 +53,11 @@ export function PromptEditor({ industry, value, rawValue, onChange }: PromptEdit
           }}
         />
       ) : (
-        <RawPromptPanel value={rawValue} onChange={(nextRawPrompt) => onChange(value, nextRawPrompt)} />
+        <RawPromptPanel
+          value={rawValue}
+          translatedValue={rewritePromptZh(value)}
+          onChange={(nextRawPrompt) => onChange(value, nextRawPrompt)}
+        />
       )}
     </div>
   );

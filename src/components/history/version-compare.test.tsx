@@ -18,6 +18,8 @@ describe("VersionCompare", () => {
             id: "version_3",
             versionNumber: 3,
             rawPrompt: "living room, modern minimal, oak, stone, soft daylight",
+            structuredPrompt:
+              "{\"spaceType\":\"living-room\",\"style\":\"modern-minimal\",\"materials\":[\"oak\",\"stone\"],\"colorPalette\":[\"warm white\"],\"lighting\":\"soft daylight\",\"cameraAngle\":\"wide angle\",\"decorElements\":[\"sofa\"],\"outputPurpose\":\"concept render\",\"negativePrompt\":\"low quality\"}",
             createdAt: new Date("2026-04-29T12:00:00.000Z"),
             generatedResults: [{ id: "result_3", imageUrl: "/samples/generated-v3.jpg", label: "结果预览" }]
           },
@@ -25,6 +27,8 @@ describe("VersionCompare", () => {
             id: "version_2",
             versionNumber: 2,
             rawPrompt: "living room, warm natural, oak, linen, morning light",
+            structuredPrompt:
+              "{\"spaceType\":\"living-room\",\"style\":\"warm-natural\",\"materials\":[\"oak\",\"linen\"],\"colorPalette\":[\"warm white\"],\"lighting\":\"soft daylight\",\"cameraAngle\":\"wide angle\",\"decorElements\":[\"sofa\"],\"outputPurpose\":\"concept render\",\"negativePrompt\":\"low quality\"}",
             createdAt: new Date("2026-04-29T11:00:00.000Z"),
             generatedResults: [{ id: "result_2", imageUrl: "/samples/generated-v2.jpg", label: "结果预览" }]
           },
@@ -41,6 +45,8 @@ describe("VersionCompare", () => {
 
     expect(screen.getByText("基准版本 V3")).toBeTruthy();
     expect(screen.getByText("对比版本 V2")).toBeTruthy();
+    expect(screen.getByText("基准中文 Prompt")).toBeTruthy();
+    expect(screen.getByText("Base English Prompt")).toBeTruthy();
     expect(screen.getByText(/modern minimal, oak, stone/i)).toBeTruthy();
     expect(screen.getByText(/warm natural, oak, linen/i)).toBeTruthy();
   });
@@ -80,7 +86,7 @@ describe("VersionCompare", () => {
 
     expect(screen.getByText("基准版本 V2")).toBeTruthy();
     expect(screen.getByText("对比版本 V1")).toBeTruthy();
-    expect(screen.getByText(/neutral base, oak, white wall/i)).toBeTruthy();
+    expect(screen.getAllByText(/neutral base, oak, white wall/i).length).toBeGreaterThan(0);
   });
 
   it("shows added and removed prompt terms between two versions", () => {
