@@ -11,12 +11,12 @@ import { StructuredPromptForm } from "./structured-prompt-form";
 interface PromptEditorProps {
   industry: "interior";
   value: InteriorPrompt;
+  rawValue: string;
   onChange: (value: InteriorPrompt, rawPrompt: string) => void;
 }
 
-export function PromptEditor({ industry, value, onChange }: PromptEditorProps) {
+export function PromptEditor({ industry, value, rawValue, onChange }: PromptEditorProps) {
   const [mode, setMode] = useState<"structured" | "raw">("structured");
-  const rawPrompt = rewritePrompt(value);
 
   if (industry !== "interior") {
     return null;
@@ -53,7 +53,7 @@ export function PromptEditor({ industry, value, onChange }: PromptEditorProps) {
           }}
         />
       ) : (
-        <RawPromptPanel value={rawPrompt} onChange={(nextRawPrompt) => onChange(value, nextRawPrompt)} />
+        <RawPromptPanel value={rawValue} onChange={(nextRawPrompt) => onChange(value, nextRawPrompt)} />
       )}
     </div>
   );

@@ -20,6 +20,7 @@ describe("PromptEditor", () => {
           outputPurpose: "concept render",
           negativePrompt: "low quality"
         }}
+        rawValue="test raw prompt"
         onChange={() => undefined}
       />
     );

@@ -8,8 +8,8 @@ interface RawPromptPanelProps {
 export function RawPromptPanel({ value, onChange }: RawPromptPanelProps) {
   return (
     <label className="flex flex-col gap-2 text-sm text-stone-300">
-      原始 Prompt
-      <span className="text-xs text-stone-500">适合最后精修用词。新手可以优先改上一个“结构化字段”页签。</span>
+      完整 Prompt
+      <span className="text-xs text-stone-500">这里应该是一条能直接拿去生图的完整 Prompt。结构化字段改完后，可以在这里做最后精修。</span>
       <textarea
         aria-label="Raw prompt"
         className="min-h-56 rounded-3xl border border-stone-700 bg-stone-950 px-4 py-3 text-stone-100"

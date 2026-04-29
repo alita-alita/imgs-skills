@@ -158,7 +158,7 @@ export function VersionCompare({ projectName, versions }: VersionCompareProps) {
             {baseVersion.createdAt.toLocaleString("zh-CN", { hour12: false })}
           </p>
           <div className="mt-4 rounded-2xl border border-white/10 bg-white/5 p-4">
-            <p className="text-xs uppercase tracking-[0.24em] text-emerald-200">基准提示词</p>
+            <p className="text-xs uppercase tracking-[0.24em] text-emerald-200">基准完整 Prompt</p>
             <p className="mt-3 text-base leading-8 text-stone-100">{baseVersion.rawPrompt}</p>
           </div>
           <div className="mt-4 flex flex-col gap-2">
@@ -208,7 +208,7 @@ export function VersionCompare({ projectName, versions }: VersionCompareProps) {
             {compareVersion.createdAt.toLocaleString("zh-CN", { hour12: false })}
           </p>
           <div className="mt-4 rounded-2xl border border-white/10 bg-white/5 p-4">
-            <p className="text-xs uppercase tracking-[0.24em] text-sky-200">对比提示词</p>
+            <p className="text-xs uppercase tracking-[0.24em] text-sky-200">对比完整 Prompt</p>
             <p className="mt-3 text-base leading-8 text-stone-100">{compareVersion.rawPrompt}</p>
           </div>
           <div className="mt-4 flex flex-col gap-2">

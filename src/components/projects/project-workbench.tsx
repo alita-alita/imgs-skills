@@ -11,7 +11,7 @@ import {
   getInteriorStyleLabel
 } from "@/features/interior/labels";
 import { interiorPromptSchema, type InteriorPrompt } from "@/features/interior/schema";
-import { rewritePrompt } from "@/lib/prompt-engine/rewrite-prompt";
+import { rewritePrompt, summarizeInteriorPrompt } from "@/lib/prompt-engine/rewrite-prompt";
 
 import { PromptEditor } from "@/components/editor/prompt-editor";
 import { VersionCompare } from "@/components/history/version-compare";
@@ -346,7 +346,8 @@ export function ProjectWorkbench({ project, selectedTemplate = null }: ProjectWo
             </article>
             <article className="rounded-3xl border border-emerald-700/30 bg-emerald-950/20 p-4 sm:col-span-2 lg:col-span-1">
               <p className="text-xs uppercase tracking-[0.24em] text-emerald-200">当前草稿摘要</p>
-              <p className="mt-3 text-sm leading-7 text-stone-200">{rawPrompt}</p>
+              <p className="mt-2 text-xs leading-6 text-stone-400">这里只看方向摘要，不是最终可直接拿去生图的完整 Prompt。</p>
+              <p className="mt-3 text-sm leading-7 text-stone-200">{summarizeInteriorPrompt(structuredPrompt)}</p>
             </article>
           </aside>
         </div>
@@ -389,6 +390,7 @@ export function ProjectWorkbench({ project, selectedTemplate = null }: ProjectWo
             <PromptEditor
               industry="interior"
               value={structuredPrompt}
+              rawValue={rawPrompt}
               onChange={(nextStructuredPrompt, nextRawPrompt) => {
                 setStructuredPrompt(nextStructuredPrompt);
                 setRawPrompt(nextRawPrompt);
@@ -420,7 +422,8 @@ export function ProjectWorkbench({ project, selectedTemplate = null }: ProjectWo
             </button>
           </div>
           <div className="mt-5 rounded-3xl border border-emerald-700/30 bg-emerald-950/20 p-4">
-            <p className="text-xs uppercase tracking-[0.24em] text-emerald-200">当前草稿</p>
+            <p className="text-xs uppercase tracking-[0.24em] text-emerald-200">当前完整 Prompt 草稿</p>
+            <p className="mt-2 text-xs leading-6 text-stone-400">这条是会随结构化字段变化的完整英文 Prompt 草稿，可以直接继续精修后用于生成。</p>
             <p className="mt-3 text-sm leading-7 text-stone-200">{rawPrompt}</p>
           </div>
           <div className="mt-4 rounded-3xl border border-amber-700/30 bg-amber-950/15 p-4">
@@ -484,7 +487,7 @@ export function ProjectWorkbench({ project, selectedTemplate = null }: ProjectWo
                   </button>
                 </div>
                 <div className="mt-4 rounded-2xl border border-white/10 bg-white/5 p-4">
-                  <p className="text-xs uppercase tracking-[0.24em] text-stone-500">版本 Prompt</p>
+                  <p className="text-xs uppercase tracking-[0.24em] text-stone-500">版本完整 Prompt</p>
                   <p className="mt-3 text-sm leading-7 text-stone-200">{version.rawPrompt}</p>
                 </div>
                 {version.generatedResults.map((result) => (
