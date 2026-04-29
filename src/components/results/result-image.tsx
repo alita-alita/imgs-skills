@@ -1,6 +1,8 @@
 "use client";
 
-import { useState } from "react";
+import { useEffect, useMemo, useState } from "react";
+
+import { toPreviewSrc } from "@/lib/assets/preview-source";
 
 interface ResultImageProps {
   src: string;
@@ -11,8 +13,13 @@ interface ResultImageProps {
 
 export function ResultImage({ src, alt, caption = "结果图预览", className = "" }: ResultImageProps) {
   const [loadFailed, setLoadFailed] = useState(false);
+  const previewSrc = useMemo(() => toPreviewSrc(src), [src]);
 
-  if (loadFailed || src.trim().length === 0) {
+  useEffect(() => {
+    setLoadFailed(false);
+  }, [previewSrc]);
+
+  if (loadFailed || previewSrc.length === 0) {
     return (
       <div
         className={`flex aspect-[4/3] items-center justify-center rounded-[1.5rem] border border-dashed border-stone-700 bg-stone-950/60 p-4 ${className}`}
@@ -31,7 +38,7 @@ export function ResultImage({ src, alt, caption = "结果图预览", className =
     <div className={`overflow-hidden rounded-[1.5rem] border border-white/10 bg-stone-950 ${className}`}>
       {/* eslint-disable-next-line @next/next/no-img-element */}
       <img
-        src={src}
+        src={previewSrc}
         alt={alt}
         className="h-full w-full object-cover"
         loading="lazy"
