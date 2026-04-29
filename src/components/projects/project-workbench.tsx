@@ -65,6 +65,7 @@ export function ProjectWorkbench({ project, selectedTemplate = null }: ProjectWo
     )
   );
   const [savingResultId, setSavingResultId] = useState<string | null>(null);
+  const [resultUpdateError, setResultUpdateError] = useState<string | null>(null);
   const initialPrompt = useMemo<InteriorPrompt>(() => {
     if (selectedTemplate) {
       return interiorPromptSchema.parse(JSON.parse(selectedTemplate.structuredPrompt) as unknown);
@@ -199,6 +200,7 @@ export function ProjectWorkbench({ project, selectedTemplate = null }: ProjectWo
       return;
     }
 
+    setResultUpdateError(null);
     setSavingResultId(resultId);
 
     try {
@@ -208,6 +210,7 @@ export function ProjectWorkbench({ project, selectedTemplate = null }: ProjectWo
           "Content-Type": "application/json"
         },
         body: JSON.stringify({
+          versionId,
           resultId,
           imageUrl
         })
@@ -240,6 +243,8 @@ export function ProjectWorkbench({ project, selectedTemplate = null }: ProjectWo
               }
         )
       );
+    } catch {
+      setResultUpdateError("这张结果图没有更新成功，请再试一次。");
     } finally {
       setSavingResultId(null);
     }
@@ -514,6 +519,11 @@ export function ProjectWorkbench({ project, selectedTemplate = null }: ProjectWo
             ))
           )}
         </div>
+        {resultUpdateError ? (
+          <p className="mt-4 rounded-2xl border border-rose-700/30 bg-rose-950/20 px-4 py-3 text-sm text-rose-100">
+            {resultUpdateError}
+          </p>
+        ) : null}
       </section>
 
       <VersionCompare projectName={project.name} versions={versions} />

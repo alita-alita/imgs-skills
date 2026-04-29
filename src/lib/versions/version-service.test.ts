@@ -92,11 +92,76 @@ describe("savePromptVersion", () => {
     });
 
     const updatedResult = await updateGeneratedResultPreview({
+      projectId: project.id,
+      versionId: version.id,
       resultId: version.generatedResults[0]!.id,
       imageUrl: "https://cdn.example.com/render-789.jpg"
     });
 
     expect(updatedResult.imageUrl).toBe("https://cdn.example.com/render-789.jpg");
+  });
+
+  it("falls back to the existing version result when the provided result id is stale", async () => {
+    const project = await createProject({
+      name: "project_stale",
+      industry: "interior",
+      spaceType: "living-room"
+    });
+
+    const version = await savePromptVersion({
+      projectId: project.id,
+      industry: "interior",
+      rawPrompt: "living room, modern minimal, oak",
+      structuredPrompt: {
+        spaceType: "living-room",
+        style: "modern-minimal"
+      }
+    });
+
+    const updatedResult = await updateGeneratedResultPreview({
+      projectId: project.id,
+      versionId: version.id,
+      resultId: "stale_result_id",
+      imageUrl: "https://cdn.example.com/render-fallback.jpg"
+    });
+
+    expect(updatedResult.id).toBe(version.generatedResults[0]!.id);
+    expect(updatedResult.imageUrl).toBe("https://cdn.example.com/render-fallback.jpg");
+  });
+
+  it("creates a generated result when the version does not have one yet", async () => {
+    const project = await createProject({
+      name: "project_missing_result",
+      industry: "interior",
+      spaceType: "living-room"
+    });
+
+    const version = await savePromptVersion({
+      projectId: project.id,
+      industry: "interior",
+      rawPrompt: "living room, warm natural, oak",
+      structuredPrompt: {
+        spaceType: "living-room",
+        style: "warm-natural"
+      }
+    });
+
+    await db.generatedResult.deleteMany({
+      where: {
+        promptVersionId: version.id
+      }
+    });
+
+    const createdResult = await updateGeneratedResultPreview({
+      projectId: project.id,
+      versionId: version.id,
+      resultId: "missing_result_id",
+      imageUrl: "https://cdn.example.com/render-created.jpg"
+    });
+
+    expect(createdResult.promptVersionId).toBe(version.id);
+    expect(createdResult.imageUrl).toBe("https://cdn.example.com/render-created.jpg");
+    expect(createdResult.label).toBe("结果预览");
   });
 
   it("marks one version as the preferred option for the project", async () => {

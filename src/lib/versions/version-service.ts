@@ -8,6 +8,8 @@ export interface SavePromptVersionInput {
 }
 
 export interface UpdateGeneratedResultPreviewInput {
+  projectId: string;
+  versionId: string;
   resultId: string;
   imageUrl: string;
 }
@@ -72,12 +74,61 @@ export async function listPromptVersions(projectId: string) {
 }
 
 export async function updateGeneratedResultPreview(input: UpdateGeneratedResultPreviewInput) {
-  return db.generatedResult.update({
+  const version = await db.promptVersion.findFirst({
     where: {
-      id: input.resultId
+      id: input.versionId,
+      projectId: input.projectId
     },
+    include: {
+      generatedResults: {
+        orderBy: {
+          createdAt: "asc"
+        },
+        take: 1
+      }
+    }
+  });
+
+  if (version == null) {
+    throw new Error("Prompt version not found for project");
+  }
+
+  const matchedResult = await db.generatedResult.findFirst({
+    where: {
+      id: input.resultId,
+      promptVersionId: input.versionId
+    }
+  });
+
+  if (matchedResult != null) {
+    return db.generatedResult.update({
+      where: {
+        id: matchedResult.id
+      },
+      data: {
+        imageUrl: input.imageUrl
+      }
+    });
+  }
+
+  const fallbackResult = version.generatedResults[0];
+
+  if (fallbackResult != null) {
+    return db.generatedResult.update({
+      where: {
+        id: fallbackResult.id
+      },
+      data: {
+        imageUrl: input.imageUrl
+      }
+    });
+  }
+
+  return db.generatedResult.create({
     data: {
-      imageUrl: input.imageUrl
+      promptVersionId: input.versionId,
+      imageUrl: input.imageUrl,
+      label: "结果预览"
     }
   });
 }

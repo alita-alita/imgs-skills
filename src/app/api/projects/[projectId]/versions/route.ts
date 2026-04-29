@@ -45,6 +45,7 @@ export async function PATCH(
   const { projectId } = await context.params;
   const body = (await request.json()) as
     | {
+        versionId: string;
         resultId: string;
         imageUrl: string;
       }
@@ -63,6 +64,8 @@ export async function PATCH(
   }
 
   const result = await updateGeneratedResultPreview({
+    projectId,
+    versionId: body.versionId,
     resultId: body.resultId,
     imageUrl: body.imageUrl
   });
