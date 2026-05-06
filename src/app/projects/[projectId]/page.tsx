@@ -28,7 +28,7 @@ export default async function ProjectDetailPage({
     <AppShell
       eyebrow="Project"
       title={project.name}
-      description="这里会逐步承接项目内的参考图、分析结果、Prompt 编辑和版本对比。"
+      description="这里会逐步承接项目内的参考图、分析结果、Prompt 编辑和每次修改的沉淀。"
     >
       <ProjectWorkbench project={project} selectedTemplate={template} />
     </AppShell>

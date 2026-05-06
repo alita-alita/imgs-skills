@@ -11,7 +11,7 @@ export default async function ProjectsPage() {
     <AppShell
       eyebrow="Projects"
       title="项目工作台"
-      description="按项目沉淀参考图、结构化 Prompt 和版本记录，先从室内设计项目开始。"
+      description="按项目沉淀参考图、结构化 Prompt 和最终结果，先从室内设计项目开始。"
     >
       <ProjectList projects={projects} />
     </AppShell>

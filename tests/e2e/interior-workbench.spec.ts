@@ -20,16 +20,18 @@ test("demo project is visible in the projects list", async ({ page }) => {
 test("template library can reuse a template into the seeded project", async ({ page }) => {
   await page.goto("/templates");
 
-  await expect(page.getByText("现代极简客厅模板")).toBeVisible();
+  await expect(page.getByRole("heading", { name: "模板资产库" })).toBeVisible();
   await page.getByRole("link", { name: "复用到最近项目" }).first().click();
 
   await expect(page.getByText(/已从模板/)).toBeVisible();
-  await expect(page.getByText("保存当前版本")).toBeVisible();
+  await expect(page.getByRole("button", { name: "保存当前版本" })).toBeVisible();
 });
 
-test("history page shows compare controls and enlarged preview entry", async ({ page }) => {
-  await page.goto("/history");
+test("project workbench emphasizes the latest saved result instead of version history", async ({ page }) => {
+  await page.goto("/projects");
+  await page.getByRole("link", { name: "打开项目" }).first().click();
 
-  await expect(page.getByText("版本对比")).toBeVisible();
-  await expect(page.getByRole("button", { name: "放大查看基准结果图" })).toBeVisible();
+  await expect(page.getByRole("heading", { name: "最后保存版本" })).toBeVisible();
+  await expect(page.getByText("最近一次保存", { exact: true })).toBeVisible();
+  await expect(page.getByText("不展示版本记录")).toBeVisible();
 });

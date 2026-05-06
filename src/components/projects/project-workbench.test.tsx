@@ -63,7 +63,8 @@ describe("ProjectWorkbench", () => {
       );
     });
 
-    expect(await screen.findByText("版本 V3")).toBeTruthy();
+    expect(await screen.findByText("最近一次保存")).toBeTruthy();
+    expect(screen.getAllByText("V3").length).toBeGreaterThan(0);
   });
 
   it("analyzes a reference image url and fills the editor state", async () => {
@@ -164,11 +165,11 @@ describe("ProjectWorkbench", () => {
       />
     );
 
-    const resultUrlInput = screen.getByLabelText("版本 V2 结果图 URL");
+    const resultUrlInput = screen.getByLabelText("最近一次保存结果图 URL");
 
     await userEvent.clear(resultUrlInput);
     await userEvent.type(resultUrlInput, "https://cdn.example.com/render-bedroom-v2.jpg");
-    await userEvent.click(screen.getByRole("button", { name: "更新版本 V2 结果图" }));
+    await userEvent.click(screen.getByRole("button", { name: "更新最近一次保存结果图" }));
 
     await waitFor(() => {
       expect(fetchMock).toHaveBeenCalledWith(
@@ -179,7 +180,9 @@ describe("ProjectWorkbench", () => {
       );
     });
 
-    expect(screen.getByDisplayValue("https://cdn.example.com/render-bedroom-v2.jpg")).toBeTruthy();
+    expect((screen.getByLabelText("最近一次保存结果图 URL") as HTMLInputElement).value).toBe(
+      "https://cdn.example.com/render-bedroom-v2.jpg"
+    );
     expect(screen.getByRole("img", { name: "版本 V2 结果图" })).toBeTruthy();
   });
 
@@ -236,11 +239,11 @@ describe("ProjectWorkbench", () => {
       />
     );
 
-    const uploadInput = screen.getByLabelText("上传版本 V2 结果图");
+    const uploadInput = screen.getByLabelText("上传最近一次保存结果图");
     const file = new File(["preview"], "preview.png", { type: "image/png" });
 
     await userEvent.upload(uploadInput, file);
-    await userEvent.click(screen.getByRole("button", { name: "更新版本 V2 结果图" }));
+    await userEvent.click(screen.getByRole("button", { name: "更新最近一次保存结果图" }));
 
     await waitFor(() => {
       expect(fetchMock).toHaveBeenCalledWith(
@@ -251,7 +254,9 @@ describe("ProjectWorkbench", () => {
       );
     });
 
-    expect(screen.getByDisplayValue("data:image/png;base64,uploaded-preview")).toBeTruthy();
+    expect((screen.getByLabelText("最近一次保存结果图 URL") as HTMLInputElement).value).toBe(
+      "data:image/png;base64,uploaded-preview"
+    );
     expect(screen.getByRole("img", { name: "版本 V2 结果图" })).toBeTruthy();
   });
 
@@ -305,7 +310,7 @@ describe("ProjectWorkbench", () => {
 
     expect(screen.getByText("最终提示词")).toBeTruthy();
     expect(screen.getByText("最终中文 Prompt")).toBeTruthy();
-    expect(screen.getByRole("button", { name: "当前最终方案" })).toBeTruthy();
+    expect(screen.getByText("当前最终方案")).toBeTruthy();
   });
 
   it("initializes the draft from a reused template", () => {
