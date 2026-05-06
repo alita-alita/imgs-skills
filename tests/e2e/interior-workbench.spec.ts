@@ -27,11 +27,13 @@ test("template library can reuse a template into the seeded project", async ({ p
   await expect(page.getByRole("button", { name: "保存当前版本" })).toBeVisible();
 });
 
-test("project workbench emphasizes the latest saved result instead of version history", async ({ page }) => {
+test("project workbench keeps only the save action and current prompt block in step 3", async ({ page }) => {
   await page.goto("/projects");
   await page.getByRole("link", { name: "打开项目" }).first().click();
 
   await expect(page.getByRole("heading", { name: "最后保存版本" })).toBeVisible();
-  await expect(page.getByText("最近一次保存", { exact: true })).toBeVisible();
-  await expect(page.getByText("不展示版本记录")).toBeVisible();
+  await expect(page.getByText("当前完整 Prompt 草稿")).toBeVisible();
+  await expect(page.getByRole("button", { name: "保存当前版本" })).toBeVisible();
+  await expect(page.getByRole("button", { name: "保存为模板" })).toHaveCount(0);
+  await expect(page.getByText("最终提示词")).toHaveCount(0);
 });

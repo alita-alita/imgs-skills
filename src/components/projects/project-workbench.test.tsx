@@ -63,8 +63,10 @@ describe("ProjectWorkbench", () => {
       );
     });
 
-    expect(await screen.findByText("最近一次保存")).toBeTruthy();
-    expect(screen.getAllByText("V3").length).toBeGreaterThan(0);
+    expect(await screen.findByText("当前完整 Prompt 草稿")).toBeTruthy();
+    expect(screen.getByRole("button", { name: "保存当前版本" })).toBeTruthy();
+    expect(screen.queryByText("最终提示词")).toBeNull();
+    expect(screen.queryByText("最近一次保存")).toBeNull();
   });
 
   it("analyzes a reference image url and fills the editor state", async () => {
@@ -122,157 +124,7 @@ describe("ProjectWorkbench", () => {
     expect(screen.getByText("当前中文 Prompt")).toBeTruthy();
   });
 
-  it("updates a version preview image url from the workbench", async () => {
-    const fetchMock = vi
-      .fn()
-      .mockResolvedValueOnce({
-        ok: true,
-        json: async () => ({
-          id: "result_2",
-          imageUrl: "https://cdn.example.com/render-bedroom-v2.jpg",
-          label: "结果预览"
-        })
-      });
-
-    vi.stubGlobal("fetch", fetchMock);
-
-    render(
-      <ProjectWorkbench
-        project={{
-          id: "proj_1",
-          name: "project_456",
-          industry: "interior",
-          spaceType: "bedroom",
-          promptVersions: [
-            {
-              id: "version_2",
-              versionNumber: 2,
-              rawPrompt: "refined warm bedroom",
-              structuredPrompt: "{\"spaceType\":\"bedroom\",\"style\":\"warm-natural\"}",
-              createdAt: new Date("2026-04-29T00:12:10.953Z"),
-              generatedResults: [
-                {
-                  id: "result_2",
-                  imageUrl: "/generated/interior/proj_1/version-2.jpg",
-                  label: "结果预览"
-                }
-              ]
-            }
-          ],
-          referenceImages: [],
-          templates: []
-        }}
-      />
-    );
-
-    const resultUrlInput = screen.getByLabelText("最近一次保存结果图 URL");
-
-    await userEvent.clear(resultUrlInput);
-    await userEvent.type(resultUrlInput, "https://cdn.example.com/render-bedroom-v2.jpg");
-    await userEvent.click(screen.getByRole("button", { name: "更新最近一次保存结果图" }));
-
-    await waitFor(() => {
-      expect(fetchMock).toHaveBeenCalledWith(
-        "/api/projects/proj_1/versions",
-        expect.objectContaining({
-          method: "PATCH"
-        })
-      );
-    });
-
-    expect((screen.getByLabelText("最近一次保存结果图 URL") as HTMLInputElement).value).toBe(
-      "https://cdn.example.com/render-bedroom-v2.jpg"
-    );
-    expect(screen.getByRole("img", { name: "版本 V2 结果图" })).toBeTruthy();
-  });
-
-  it("uploads a local image and uses it as the preview image url", async () => {
-    class MockFileReader {
-      result: string | ArrayBuffer | null = null;
-      onload: null | (() => void) = null;
-
-      readAsDataURL(file: Blob) {
-        this.result = `data:${file.type};base64,uploaded-preview`;
-        this.onload?.();
-      }
-    }
-
-    vi.stubGlobal("FileReader", MockFileReader as unknown as typeof FileReader);
-
-    const fetchMock = vi.fn().mockResolvedValue({
-      ok: true,
-      json: async () => ({
-        id: "result_2",
-        imageUrl: "data:image/png;base64,uploaded-preview",
-        label: "结果预览"
-      })
-    });
-
-    vi.stubGlobal("fetch", fetchMock);
-
-    render(
-      <ProjectWorkbench
-        project={{
-          id: "proj_1",
-          name: "project_456",
-          industry: "interior",
-          spaceType: "bedroom",
-          promptVersions: [
-            {
-              id: "version_2",
-              versionNumber: 2,
-              rawPrompt: "refined warm bedroom",
-              structuredPrompt: "{\"spaceType\":\"bedroom\",\"style\":\"warm-natural\"}",
-              createdAt: new Date("2026-04-29T00:12:10.953Z"),
-              generatedResults: [
-                {
-                  id: "result_2",
-                  imageUrl: "/generated/interior/proj_1/version-2.jpg",
-                  label: "结果预览"
-                }
-              ]
-            }
-          ],
-          referenceImages: [],
-          templates: []
-        }}
-      />
-    );
-
-    const uploadInput = screen.getByLabelText("上传最近一次保存结果图");
-    const file = new File(["preview"], "preview.png", { type: "image/png" });
-
-    await userEvent.upload(uploadInput, file);
-    await userEvent.click(screen.getByRole("button", { name: "更新最近一次保存结果图" }));
-
-    await waitFor(() => {
-      expect(fetchMock).toHaveBeenCalledWith(
-        "/api/projects/proj_1/versions",
-        expect.objectContaining({
-          method: "PATCH"
-        })
-      );
-    });
-
-    expect((screen.getByLabelText("最近一次保存结果图 URL") as HTMLInputElement).value).toBe(
-      "data:image/png;base64,uploaded-preview"
-    );
-    expect(screen.getByRole("img", { name: "版本 V2 结果图" })).toBeTruthy();
-  });
-
-  it("marks a version as the preferred solution", async () => {
-    const fetchMock = vi.fn().mockResolvedValue({
-      ok: true,
-      json: async () => ({
-        id: "version_1",
-        versionNumber: 1,
-        isPreferred: true,
-        generatedResults: []
-      })
-    });
-
-    vi.stubGlobal("fetch", fetchMock);
-
+  it("only keeps the save action and current prompt block in the final section", () => {
     render(
       <ProjectWorkbench
         project={{
@@ -286,7 +138,6 @@ describe("ProjectWorkbench", () => {
               versionNumber: 1,
               rawPrompt: "refined warm bedroom",
               structuredPrompt: "{\"spaceType\":\"bedroom\",\"style\":\"warm-natural\"}",
-              isPreferred: false,
               createdAt: new Date("2026-04-29T00:12:10.953Z"),
               generatedResults: []
             }
@@ -297,20 +148,11 @@ describe("ProjectWorkbench", () => {
       />
     );
 
-    await userEvent.click(screen.getByRole("button", { name: "设为最终方案" }));
-
-    await waitFor(() => {
-      expect(fetchMock).toHaveBeenCalledWith(
-        "/api/projects/proj_1/versions",
-        expect.objectContaining({
-          method: "PATCH"
-        })
-      );
-    });
-
-    expect(screen.getByText("最终提示词")).toBeTruthy();
-    expect(screen.getByText("最终中文 Prompt")).toBeTruthy();
-    expect(screen.getByText("当前最终方案")).toBeTruthy();
+    expect(screen.getByRole("button", { name: "保存当前版本" })).toBeTruthy();
+    expect(screen.getByText("当前完整 Prompt 草稿")).toBeTruthy();
+    expect(screen.queryByRole("button", { name: "保存为模板" })).toBeNull();
+    expect(screen.queryByText("最终提示词")).toBeNull();
+    expect(screen.queryByText("最近一次保存")).toBeNull();
   });
 
   it("initializes the draft from a reused template", () => {

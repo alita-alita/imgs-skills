@@ -21,7 +21,6 @@ import {
 import { PromptEditor } from "@/components/editor/prompt-editor";
 import { ReferenceImageUploader } from "@/components/assets/reference-image-uploader";
 import { BilingualPromptBlock } from "@/components/prompt/bilingual-prompt-block";
-import { ResultImage } from "@/components/results/result-image";
 
 interface ProjectWorkbenchProps {
   project: {
@@ -62,20 +61,7 @@ interface ProjectWorkbenchProps {
 }
 
 export function ProjectWorkbench({ project, selectedTemplate = null }: ProjectWorkbenchProps) {
-  function readStructuredPrompt(structuredPromptText: string) {
-    return interiorPromptSchema.parse(JSON.parse(structuredPromptText) as unknown);
-  }
-
   const [versions, setVersions] = useState(project.promptVersions);
-  const [resultDrafts, setResultDrafts] = useState<Record<string, string>>(() =>
-    Object.fromEntries(
-      project.promptVersions.flatMap((version) =>
-        version.generatedResults.map((result) => [result.id, result.imageUrl] as const)
-      )
-    )
-  );
-  const [savingResultId, setSavingResultId] = useState<string | null>(null);
-  const [resultUpdateError, setResultUpdateError] = useState<string | null>(null);
   const initialPrompt = useMemo<InteriorPrompt>(() => {
     if (selectedTemplate) {
       return interiorPromptSchema.parse(JSON.parse(selectedTemplate.structuredPrompt) as unknown);
@@ -101,21 +87,12 @@ export function ProjectWorkbench({ project, selectedTemplate = null }: ProjectWo
       : project.promptVersions[0]?.rawPrompt ?? `${initialPrompt.spaceType.replace("-", " ")}, ${initialPrompt.style.replace("-", " ")}`
   );
   const [isSaving, setIsSaving] = useState(false);
-  const [isSavingTemplate, setIsSavingTemplate] = useState(false);
   const [referenceImageUrl, setReferenceImageUrl] = useState("/samples/living-room.jpg");
   const [isAnalyzing, setIsAnalyzing] = useState(false);
-  const [preferredVersionId, setPreferredVersionId] = useState(
-    project.promptVersions.find((version) => version.isPreferred)?.id ?? null
-  );
-  const latestVersion = versions[0] ?? null;
-  const preferredVersion =
-    versions.find((version) => version.id === preferredVersionId) ??
-    versions.find((version) => version.isPreferred) ??
-    latestVersion;
   const starterTips = [
     `先放一张你喜欢的${getInteriorSpaceTypeLabel(project.spaceType)}参考图`,
     `优先改“${getInteriorStyleLabel(structuredPrompt.style)} / ${getInteriorLightingLabel(structuredPrompt.lighting)} / ${getInteriorCameraAngleLabel(structuredPrompt.cameraAngle)}”`,
-    "满意后直接保存当前版本，最后在下面确认结果图和最终提示词"
+    "满意后直接保存当前版本，下面只保留这份完整 Prompt 继续沉淀"
   ];
 
   async function handleSaveVersion() {
@@ -139,10 +116,6 @@ export function ProjectWorkbench({ project, selectedTemplate = null }: ProjectWo
       }
 
       const nextVersion = (await response.json()) as (typeof project.promptVersions)[number];
-      setResultDrafts((currentDrafts) => ({
-        ...currentDrafts,
-        ...Object.fromEntries(nextVersion.generatedResults.map((result) => [result.id, result.imageUrl] as const))
-      }));
       setVersions((currentVersions) => [nextVersion, ...currentVersions]);
     } finally {
       setIsSaving(false);
@@ -179,135 +152,6 @@ export function ProjectWorkbench({ project, selectedTemplate = null }: ProjectWo
     } finally {
       setIsAnalyzing(false);
     }
-  }
-
-  async function handleSaveTemplate() {
-    setIsSavingTemplate(true);
-
-    try {
-      const response = await fetch("/api/templates", {
-        method: "POST",
-        headers: {
-          "Content-Type": "application/json"
-        },
-        body: JSON.stringify({
-          projectId: project.id,
-          name: `${project.name}-模板-${versions.length + 1}`,
-          industry: project.industry,
-          spaceType: structuredPrompt.spaceType,
-          structuredPrompt
-        })
-      });
-
-      if (!response.ok) {
-        throw new Error("Failed to save template");
-      }
-    } finally {
-      setIsSavingTemplate(false);
-    }
-  }
-
-  async function handleUpdateResultPreview(versionId: string, resultId: string) {
-    const imageUrl = resultDrafts[resultId]?.trim();
-
-    if (imageUrl == null || imageUrl.length === 0) {
-      return;
-    }
-
-    setResultUpdateError(null);
-    setSavingResultId(resultId);
-
-    try {
-      const response = await fetch(`/api/projects/${project.id}/versions`, {
-        method: "PATCH",
-        headers: {
-          "Content-Type": "application/json"
-        },
-        body: JSON.stringify({
-          versionId,
-          resultId,
-          imageUrl
-        })
-      });
-
-      if (!response.ok) {
-        throw new Error("Failed to update generated result");
-      }
-
-      const updatedResult = (await response.json()) as {
-        id: string;
-        imageUrl: string;
-        label: string | null;
-      };
-
-      setResultDrafts((currentDrafts) => ({
-        ...currentDrafts,
-        [updatedResult.id]: updatedResult.imageUrl
-      }));
-
-      setVersions((currentVersions) =>
-        currentVersions.map((version) =>
-          version.id !== versionId
-            ? version
-            : {
-                ...version,
-                generatedResults: version.generatedResults.map((result) =>
-                  result.id === updatedResult.id ? { ...result, imageUrl: updatedResult.imageUrl } : result
-                )
-              }
-        )
-      );
-    } catch {
-      setResultUpdateError("这张结果图没有更新成功，请再试一次。");
-    } finally {
-      setSavingResultId(null);
-    }
-  }
-
-  async function handleSetPreferredVersion(versionId: string) {
-    const response = await fetch(`/api/projects/${project.id}/versions`, {
-      method: "PATCH",
-      headers: {
-        "Content-Type": "application/json"
-      },
-      body: JSON.stringify({
-        action: "setPreferred",
-        versionId
-      })
-    });
-
-    if (!response.ok) {
-      throw new Error("Failed to set preferred version");
-    }
-
-    setPreferredVersionId(versionId);
-    setVersions((currentVersions) =>
-      currentVersions.map((version) => ({
-        ...version,
-        isPreferred: version.id === versionId
-      }))
-    );
-  }
-
-  async function handleUploadResultPreview(resultId: string, file: File | null) {
-    if (file == null) {
-      return;
-    }
-
-    const fileReader = new FileReader();
-
-    fileReader.onload = () => {
-      if (typeof fileReader.result !== "string") {
-        return;
-      }
-
-      setResultDrafts((currentDrafts) => ({
-        ...currentDrafts,
-        [resultId]: fileReader.result as string
-      }));
-    };
-
-    fileReader.readAsDataURL(file);
   }
 
   return (
@@ -412,7 +256,7 @@ export function ProjectWorkbench({ project, selectedTemplate = null }: ProjectWo
         <div className="rounded-[2rem] border border-white/10 bg-[rgba(31,26,22,0.82)] p-6 shadow-[0_20px_50px_rgba(0,0,0,0.18)] xl:col-span-2">
           <p className="text-xs uppercase tracking-[0.24em] text-stone-500">Step 3</p>
           <h2 className="mt-3 text-2xl font-medium text-stone-100">最后保存版本</h2>
-          <p className="mt-2 text-sm leading-7 text-stone-400">这里直接放大展示最后一次保存结果。你保存后，只需要在这块确认最终提示词和结果图，不再来回看版本记录。</p>
+          <p className="mt-2 text-sm leading-7 text-stone-400">这里现在只保留一件事：把当前这份完整 Prompt 保存下来。其他版本信息、最终方案和结果图区都不再展示。</p>
           <div className="mt-5 flex flex-wrap gap-3">
             <button
               type="button"
@@ -422,16 +266,8 @@ export function ProjectWorkbench({ project, selectedTemplate = null }: ProjectWo
             >
               {isSaving ? "保存中..." : "保存当前版本"}
             </button>
-            <button
-              type="button"
-              className="rounded-full border border-white/10 bg-white/5 px-5 py-3 text-sm text-stone-100 transition hover:border-white/20 hover:bg-white/10 disabled:cursor-not-allowed disabled:opacity-60"
-              onClick={handleSaveTemplate}
-              disabled={isSavingTemplate}
-            >
-              {isSavingTemplate ? "模板保存中..." : "保存为模板"}
-            </button>
           </div>
-          <div className="mt-5 rounded-3xl border border-emerald-700/30 bg-emerald-950/20 p-4">
+          <div className="mt-5 rounded-[2rem] border border-emerald-700/30 bg-emerald-950/20 p-6">
             <p className="text-xs uppercase tracking-[0.24em] text-emerald-200">当前完整 Prompt 草稿</p>
             <p className="mt-2 text-xs leading-6 text-stone-400">这里同时给出中文和英文两套完整 Prompt。英文版适合直接投喂模型，中文版适合校对创作意图。</p>
             <div className="mt-4">
@@ -443,146 +279,8 @@ export function ProjectWorkbench({ project, selectedTemplate = null }: ProjectWo
               />
             </div>
           </div>
-          <div className="mt-4 rounded-3xl border border-amber-700/30 bg-amber-950/15 p-4">
-            <div className="flex items-center justify-between gap-3">
-              <div>
-                <p className="text-xs uppercase tracking-[0.24em] text-amber-200">最终提示词</p>
-                <p className="mt-2 text-sm leading-7 text-stone-300">
-                  你设成“最终方案”的那一版，会被当成当前项目的最终交付 Prompt。
-                </p>
-              </div>
-              <span className="rounded-full border border-amber-600/40 bg-amber-500/10 px-3 py-1 text-xs text-amber-100">
-                {preferredVersion ? `V${preferredVersion.versionNumber}` : "未设置"}
-              </span>
-            </div>
-            <div className="mt-4">
-              <BilingualPromptBlock
-                zhPrompt={
-                  preferredVersion
-                    ? rewritePromptZh(readStructuredPrompt(preferredVersion.structuredPrompt))
-                    : rewritePromptZh(structuredPrompt)
-                }
-                enPrompt={preferredVersion?.rawPrompt ?? rawPrompt}
-                zhLabel="最终中文 Prompt"
-                enLabel="Final English Prompt"
-              />
-            </div>
-          </div>
-          {latestVersion ? (
-            <div className="mt-6 rounded-[2rem] border border-white/10 bg-[rgba(18,15,13,0.85)] p-5">
-              <div className="flex flex-col gap-3 md:flex-row md:items-start md:justify-between">
-                <div>
-                  <p className="text-xs uppercase tracking-[0.24em] text-stone-500">最近一次保存</p>
-                  <h3 className="mt-2 text-2xl font-medium text-stone-100">V{latestVersion.versionNumber}</h3>
-                  <p className="mt-2 text-sm leading-7 text-stone-300">
-                    {latestVersion.createdAt.toLocaleString("zh-CN", { hour12: false })}
-                  </p>
-                </div>
-                <div className="flex flex-wrap gap-2">
-                  {latestVersion.isPreferred ? (
-                    <span className="rounded-full bg-amber-100 px-3 py-1.5 text-xs font-medium text-amber-900">当前最终方案</span>
-                  ) : (
-                    <button
-                      type="button"
-                      className="rounded-full border border-amber-700/50 px-4 py-2 text-xs text-amber-100 transition hover:border-amber-500"
-                      onClick={() => handleSetPreferredVersion(latestVersion.id)}
-                    >
-                      设为最终方案
-                    </button>
-                  )}
-                  <span className="rounded-full border border-white/10 bg-white/5 px-3 py-1.5 text-xs text-stone-300">不展示版本记录</span>
-                </div>
-              </div>
-
-              <div className="mt-5">
-                <BilingualPromptBlock
-                  zhPrompt={rewritePromptZh(readStructuredPrompt(latestVersion.structuredPrompt))}
-                  enPrompt={latestVersion.rawPrompt}
-                  zhLabel="最近一次保存的中文 Prompt"
-                  enLabel="Latest Saved English Prompt"
-                />
-              </div>
-
-              {latestVersion.generatedResults[0] ? (
-                <div className="mt-5 rounded-3xl border border-white/10 bg-white/5 p-4">
-                  <div className="grid gap-5 xl:grid-cols-[0.9fr_1.1fr]">
-                    <div className="space-y-3">
-                      <p className="text-xs uppercase tracking-[0.24em] text-stone-400">
-                        {latestVersion.generatedResults[0].label ?? "结果预览"}
-                      </p>
-                      <ResultImage
-                        src={
-                          resultDrafts[latestVersion.generatedResults[0].id] ??
-                          latestVersion.generatedResults[0].imageUrl
-                        }
-                        alt={`版本 V${latestVersion.versionNumber} 结果图`}
-                        caption={`版本 V${latestVersion.versionNumber} 结果图`}
-                      />
-                    </div>
-
-                    <div className="space-y-4">
-                      <label className="flex flex-col gap-2 text-sm text-stone-300">
-                        最近一次保存结果图 URL
-                        <input
-                          className="rounded-2xl border border-stone-700 bg-stone-950 px-3 py-3 text-stone-100"
-                          value={
-                            resultDrafts[latestVersion.generatedResults[0].id] ??
-                            latestVersion.generatedResults[0].imageUrl
-                          }
-                          onChange={(event) =>
-                            setResultDrafts((currentDrafts) => ({
-                              ...currentDrafts,
-                              [latestVersion.generatedResults[0].id]: event.target.value
-                            }))
-                          }
-                        />
-                      </label>
-                      <p className="text-xs leading-6 text-stone-500">
-                        这里只保留最后一次保存结果的预览和更新入口，避免你在多个旧版本之间来回切换。
-                      </p>
-                      <div className="mt-3 flex flex-col gap-2 text-sm text-stone-300">
-                        <span>上传最近一次保存结果图</span>
-                        <input
-                          type="file"
-                          accept="image/*"
-                          aria-label="上传最近一次保存结果图"
-                          className="rounded-2xl border border-dashed border-stone-700 bg-stone-950 px-3 py-3 text-stone-100 file:mr-3 file:rounded-full file:border-0 file:bg-stone-100 file:px-3 file:py-1.5 file:text-sm file:font-medium file:text-stone-900"
-                          onChange={(event) =>
-                            handleUploadResultPreview(
-                              latestVersion.generatedResults[0].id,
-                              event.target.files?.[0] ?? null
-                            )
-                          }
-                        />
-                      </div>
-                      <button
-                        type="button"
-                        className="rounded-full border border-white/10 bg-white/5 px-4 py-3 text-sm text-stone-100 transition hover:border-white/20 hover:bg-white/10 disabled:cursor-not-allowed disabled:opacity-60"
-                        onClick={() =>
-                          handleUpdateResultPreview(
-                            latestVersion.id,
-                            latestVersion.generatedResults[0].id
-                          )
-                        }
-                        disabled={savingResultId === latestVersion.generatedResults[0].id}
-                      >
-                        {savingResultId === latestVersion.generatedResults[0].id
-                          ? "更新最近一次保存中..."
-                          : "更新最近一次保存结果图"}
-                      </button>
-                    </div>
-                  </div>
-                </div>
-              ) : null}
-            </div>
-          ) : null}
         </div>
       </section>
-      {resultUpdateError ? (
-        <p className="rounded-2xl border border-rose-700/30 bg-rose-950/20 px-4 py-3 text-sm text-rose-100">
-          {resultUpdateError}
-        </p>
-      ) : null}
     </section>
   );
 }
